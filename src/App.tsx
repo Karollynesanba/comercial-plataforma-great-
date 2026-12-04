@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -30,6 +30,8 @@ import { resetGreatPlatformStorageIfNeeded } from "@/lib/safeStorage";
 import { AlertTriangle } from "lucide-react";
 import { AppErrorBoundary } from "@/components/app/AppErrorBoundary";
 
+const QuadroComercial = lazy(() => import("./features/quadro/QuadroComercial"));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -42,7 +44,12 @@ const queryClient = new QueryClient({
 });
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+  const { pathname } = useLocation();
+
+  if (isLoading && /^\/comercial\/quadro-comercial\/?$/.test(pathname)) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -78,6 +85,7 @@ function AppRoutes() {
         <Route path="raio-x-sdr" element={<Navigate to="pre-venda" replace />} />
         <Route path="raio-x-closer" element={<ComercialRaioXCloser />} />
         <Route path="projecao" element={<ComercialProjecao />} />
+        <Route path="quadro-comercial" element={<Suspense fallback={null}><QuadroComercial /></Suspense>} />
         <Route index element={<Navigate to="dashboards" replace />} />
       </Route>
 
