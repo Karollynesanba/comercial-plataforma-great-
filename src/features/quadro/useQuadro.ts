@@ -3,7 +3,7 @@ import { DEFAULT_BOARD } from './constants';
 import { dateKey, recurrence, statusPatch } from './model';
 import type { Board, Member, Task } from './model';
 import {
-  deleteTask, errorMessage, hasBoardAccess, isPermissionError, loadConfig, loadMembers,
+  deleteTask, errorMessage, loadConfig, loadMembers,
   loadTasks, removeAttachments, saveConfig, saveTask, subscribeBoard,
 } from './quadroApi';
 
@@ -13,8 +13,6 @@ export function useQuadro(userId?: string) {
   const [team, setTeam] = useState<Member[]>([]);
   const [profiles, setProfiles] = useState<Member[]>([]);
   const [ready, setReady] = useState(false);
-  const [readOnly, setReadOnly] = useState(false);
-  const [accessChecked, setAccessChecked] = useState(false);
   const [error, setError] = useState('');
   const [connection, setConnection] = useState('Conectando…');
   const [now, setNow] = useState(() => new Date());
@@ -26,8 +24,7 @@ export function useQuadro(userId?: string) {
   const automatic = useRef(false);
 
   const report = useCallback((cause: unknown, message: string) => {
-    if (isPermissionError(cause)) setReadOnly(true);
-    else setError(message + ' ' + errorMessage(cause));
+    setError(message + ' ' + errorMessage(cause));
   }, []);
 
   const setCards = useCallback((update: (cards: Task[]) => Task[]) => {
@@ -76,13 +73,6 @@ export function useQuadro(userId?: string) {
     refresh();
     void loadMembers().then(data => { if (active) setProfiles(data); })
       .catch(cause => { if (active) report(cause, 'Não foi possível carregar os responsáveis.'); });
-    void hasBoardAccess().then(allowed => { if (active && !allowed) setReadOnly(true); })
-      .catch(cause => {
-        if (active) {
-          setReadOnly(true);
-          report(cause, 'Não foi possível verificar o acesso.');
-        }
-      }).finally(() => { if (active) setAccessChecked(true); });
     const clock = window.setInterval(() => {
       setNow(new Date());
       refresh();
@@ -98,6 +88,7 @@ export function useQuadro(userId?: string) {
   }, [report, setCards, userId]);
 
   const write = useCallback(async (action: () => Promise<void>, message: string, quiet = false) => {
+    if (!userId) return false;
     writes.current++;
     revision.current++;
     if (!quiet) setSaving(value => value + 1);
@@ -112,7 +103,7 @@ export function useQuadro(userId?: string) {
       if (!quiet) setSaving(value => value - 1);
       requestRefresh.current();
     }
-  }, [report]);
+  }, [report, userId]);
 
   const persist = useCallback((input: Task, patch?: Partial<Task>) => {
     const latest = current.current.find(card => card.id === input.id);
@@ -168,7 +159,7 @@ export function useQuadro(userId?: string) {
   }, 'Falha ao salvar a equipe.');
 
   useEffect(() => {
-    if (!userId || !ready || !accessChecked || readOnly || saving || writes.current || automatic.current) return;
+    if (!userId || !ready || saving || writes.current || automatic.current) return;
     const day = dateKey(now);
     const autoToday = board.cols.some(column => column.id === 'today') && board.cols.some(column => column.id === 'todo')
       ? tasks.filter(task => task.setor !== 'onb' && task.status === 'todo' && task.prazo === day && task.autoHoje !== day)
@@ -187,10 +178,10 @@ export function useQuadro(userId?: string) {
       if (ok) automatic.current = false;
       else window.setTimeout(() => { automatic.current = false; }, 60_000);
     });
-  }, [accessChecked, board, now, readOnly, ready, saving, tasks, userId, write]);
+  }, [board, now, ready, saving, tasks, userId, write]);
 
   return {
-    tasks, board, team, profiles, ready, accessChecked, readOnly, error, connection, now, saving, setError, report, persist, erase,
+    tasks, board, team, profiles, ready, error, connection, now, saving, setError, report, persist, erase,
     updateBoard, updateTeam, removeUnused, refresh: () => requestRefresh.current(),
   };
 }

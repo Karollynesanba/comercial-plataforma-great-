@@ -28,7 +28,7 @@ type Props = {
   board: Board;
   members: Member[];
   me: Member;
-  readOnly: boolean;
+  error: string;
   onClose: () => void;
   persist: (task: Task, patch?: Partial<Task>) => Promise<boolean>;
   erase: (task: Task) => Promise<boolean>;
@@ -38,7 +38,7 @@ type Props = {
 };
 
 export function TaskEditor({
-  initial, series, fresh, board, members, me, readOnly, onClose, persist, erase, duplicate, removeUnused, report,
+  initial, series, fresh, board, members, me, error, onClose, persist, erase, duplicate, removeUnused, report,
 }: Props) {
   const [draft, setDraft] = useState(initial);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -106,7 +106,7 @@ export function TaskEditor({
 
   async function discard() {
     if (uploading || committing) return;
-    if (!fresh && !readOnly && !await flush()) return;
+    if (!fresh && !await flush()) return;
     terminating.current = true;
     window.clearTimeout(timer.current);
     if (fresh && staged.current.size) {
@@ -232,14 +232,14 @@ export function TaskEditor({
       <DialogContent className="block max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader className="mb-5 text-left">
           <DialogTitle>{bodyTitle}</DialogTitle>
-          <DialogDescription>{fresh ? 'Criado por ' + me.name : readOnly ? 'Acesso só de leitura' : saveLabel}</DialogDescription>
+          <DialogDescription>{fresh ? 'Criado por ' + me.name : saveLabel}</DialogDescription>
         </DialogHeader>
-        {readOnly && <Alert className="mb-4">
+        {error && <Alert className="mb-4" variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Acesso só de leitura</AlertTitle>
-          <AlertDescription>Seu acesso a este quadro é só de leitura.</AlertDescription>
+          <AlertTitle>Aviso</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
         </Alert>}
-        <fieldset disabled={readOnly || committing} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <fieldset disabled={committing} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <Field label={isLead ? 'Nome do Dr.(a)' : 'Título'} wide>
             <Input ref={titleInput} required value={draft.title}
               placeholder={isLead ? 'Nome do Dr.(a). Ex.: Dra. Joana Kim' : 'Ex.: Follow-up das propostas enviadas na semana'}
@@ -331,7 +331,7 @@ export function TaskEditor({
         <section className="my-4 space-y-2 border-t pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">{isLead ? 'Anexos (proposta, contrato)' : 'Anexos (PDF e CSV)'}</h3>
-            <Button variant="outline" size="sm" disabled={readOnly || uploading || committing} onClick={() => fileInput.current?.click()}>
+            <Button variant="outline" size="sm" disabled={uploading || committing} onClick={() => fileInput.current?.click()}>
               <Paperclip className="mr-2 h-4 w-4" /> Anexar PDF ou CSV
             </Button>
             <input id={fileId} ref={fileInput} type="file" accept=".pdf,.csv,application/pdf,text/csv" multiple hidden onChange={event => {
@@ -354,16 +354,16 @@ export function TaskEditor({
             <Button size="sm" variant="outline" onClick={() => void downloadAttachment(file).catch(error => report(error, 'Falha ao baixar.'))}>
               <Download className="mr-1 h-4 w-4" /> Baixar
             </Button>
-            {!readOnly && <Button size="sm" variant="ghost" onClick={() => setConfirmation({
+            <Button size="sm" variant="ghost" onClick={() => setConfirmation({
               title: 'Remover anexo?', description: file.name, label: 'Confirmar remoção', confirm: () => { void removeFile(file); },
-            })}>Remover</Button>}
+            })}>Remover</Button>
           </div>)}
           {uploadLabel && <p role="status" className="text-sm text-muted-foreground">{uploadLabel}</p>}
         </section>
         <section className="my-4 space-y-2 border-t pt-3">
           <h3 className="font-semibold">Comentários</h3>
-          {!readOnly && <AddRow placeholder="Escreva um comentário e pressione Enter" action="Comentar"
-            onAdd={text => patch({ comments: [...comments, { text, by: me.name, at: new Date().toISOString() }] })} />}
+          <AddRow placeholder="Escreva um comentário e pressione Enter" action="Comentar"
+            onAdd={text => patch({ comments: [...comments, { text, by: me.name, at: new Date().toISOString() }] })} />
           {!comments.length && <p className="text-sm text-muted-foreground">Nenhum comentário.</p>}
           {comments.slice().reverse().map((comment, index) => <div key={index} className="border-l-2 pl-3 text-sm">
             <p className="text-xs text-muted-foreground"><strong>{comment.by}</strong> · {new Date(comment.at).toLocaleString('pt-BR')}</p>
@@ -372,7 +372,7 @@ export function TaskEditor({
         </section>
         <DialogFooter className="gap-2 border-t pt-3 sm:justify-between sm:space-x-0">
           <div className="flex flex-wrap gap-2">
-            {!fresh && !readOnly && <>
+            {!fresh && <>
               <Button variant="outline" disabled={uploading || committing} onClick={async () => {
                 if (await flush()) { terminating.current = true; duplicate(last.current); }
               }}>Duplicar</Button>
@@ -392,7 +392,7 @@ export function TaskEditor({
             <Button variant={fresh ? 'outline' : 'default'} disabled={uploading || committing} onClick={() => void discard()}>
               {fresh ? 'Cancelar' : 'Fechar'}
             </Button>
-            {fresh && <Button disabled={uploading || committing || readOnly} onClick={() => void create()}>{isLead ? 'Criar lead' : 'Criar tarefa'}</Button>}
+            {fresh && <Button disabled={uploading || committing} onClick={() => void create()}>{isLead ? 'Criar lead' : 'Criar tarefa'}</Button>}
           </div>
         </DialogFooter>
       </DialogContent>
