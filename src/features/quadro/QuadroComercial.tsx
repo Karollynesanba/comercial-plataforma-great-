@@ -35,8 +35,8 @@ function savedTab() {
 }
 
 export default function QuadroComercial() {
-  const { user, supabaseUser, isLocalSession, logout } = useAuth();
-  const userId = isLocalSession ? undefined : supabaseUser?.id;
+  const { user } = useAuth();
+  const userId = user?.id;
   const data = useQuadro(userId);
   const [view, setView] = useState(savedTab);
   const [filters, setFilters] = useState<Filters>(initialFilters);
@@ -52,14 +52,17 @@ export default function QuadroComercial() {
   const colsKey = columnsKey(tab.id);
   const columns = board[colsKey];
   const isLead = tab.id === 'onb';
+  const loginEmail = user?.email.trim().toLowerCase() ?? '';
+  const profile = data.profiles.find(member => member.id === userId)
+    ?? data.profiles.find(member => member.email === loginEmail);
   const me: Member = {
-    email: (supabaseUser?.email ?? user?.email ?? '').toLowerCase(),
-    name: user?.name || supabaseUser?.email || 'Alguém da equipe',
+    email: profile?.email ?? loginEmail,
+    name: user?.name || profile?.name || loginEmail || 'Alguém da equipe',
   };
-  const loggedIn = !!(user || supabaseUser);
   const profileEmails = new Set(data.profiles.map(profile => profile.email));
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
-  const members = [...data.profiles, ...externalTeam];
+  const people = [...data.profiles, ...externalTeam];
+  const members = me.email && !people.some(member => member.email === me.email) ? [...people, me] : people;
   const day = dateKey(now);
   const canEdit = !!userId && ready;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
@@ -142,7 +145,7 @@ export default function QuadroComercial() {
           <h1 id="quadro-heading" className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
             <KanbanSquare className="h-6 w-6 text-primary" aria-hidden /> {boardTitle}
           </h1>
-          {loggedIn && <p className="mt-1 text-sm text-muted-foreground">Você: <span className="font-medium">{me.name}</span></p>}
+          {user && <p className="mt-1 text-sm text-muted-foreground">Você: <span className="font-medium">{me.name}</span></p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={!canEdit} onClick={() => setTeamOpen(true)}>
@@ -156,14 +159,6 @@ export default function QuadroComercial() {
           </Button>
         </div>
       </header>
-      {isLocalSession && <Alert>
-        <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>Entre novamente para usar o Quadro</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center gap-2">
-          Esta sessão é local. Entre com sua conta do Comercial para validar a sessão no Supabase.
-          <Button size="sm" variant="outline" onClick={() => void logout()}>Entrar novamente</Button>
-        </AlertDescription>
-      </Alert>}
       {data.error && <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Aviso</AlertTitle>
@@ -211,12 +206,13 @@ export default function QuadroComercial() {
                 {date === 'late' ? (isLead ? 'Follow-up atrasado / parado' : 'Atrasadas') : (isLead ? 'Follow-up hoje' : 'Vencem hoje')}
                 <Badge variant="secondary" className="ml-1">{tabTasks.filter(task => dueState(task, now) === date).length}</Badge>
               </Button>)}
-              <span role="status" className="ml-auto text-xs text-muted-foreground">{!isLocalSession && (data.saving ? 'Salvando…' : data.connection)}</span>
+              <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                <span role="status">{data.saving ? 'Salvando…' : data.connection}</span>
+                {data.connection.startsWith('Falha') && <Button size="sm" variant="ghost" onClick={data.refresh}>Tentar de novo</Button>}
+              </div>
             </div>
           </Card>
-          {!userId ? null : !ready ? <Card className="p-5 text-sm text-muted-foreground">
-            {data.error ? 'Não foi possível carregar o quadro.' : 'Carregando…'}
-          </Card> : <DndContext sensors={sensors} collisionDetection={args => {
+          <DndContext sensors={sensors} collisionDetection={args => {
             const pointer = pointerWithin(args);
             return pointer.length ? pointer : args.pointerCoordinates ? [] : closestCorners(args);
           }} onDragStart={event => setDragging(String(event.active.id))}
@@ -229,7 +225,7 @@ export default function QuadroComercial() {
             <div className="custom-scrollbar flex min-w-0 items-start gap-3 overflow-x-auto pb-4" aria-label={tab.name}>
               {columns.map(column => <KanbanColumn key={colsKey + column.id} column={column} board={board}
                 items={filtered.filter(task => (columnIds.has(task.status) ? task.status : firstColumn) === column.id).sort(sortCards)}
-                leadView={isLead} members={members} now={now} open={open}
+                leadView={isLead} members={members} now={now} open={open} loading={!ready}
                 rename={name => changeColumns(columns.map(item => item.id === column.id ? { ...item, name } : item))}
                 remove={canEdit && !closed(column.id) && columns.filter(item => !closed(item.id)).length > 1 ? () => removeColumn(column) : undefined}
                 add={() => create(column.id)} editing={editingColumn === column.id}
@@ -237,7 +233,7 @@ export default function QuadroComercial() {
               {canEdit && <Button variant="outline" className="shrink-0" onClick={addColumn}><Plus className="mr-1 h-4 w-4" /> Nova coluna</Button>}
             </div>
             <DragOverlay>{active && <Card className="shadow-xl"><CardContents task={active} board={board} members={members} now={now} /></Card>}</DragOverlay>
-          </DndContext>}
+          </DndContext>
         </TabsContent>
       </Tabs>
     </div>

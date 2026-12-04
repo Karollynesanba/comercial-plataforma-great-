@@ -107,12 +107,12 @@ const columnTone: Record<string, string> = {
   entregue: 'border-t-success',
 };
 
-export function KanbanColumn({ column, items, leadView, board, members, now, open, rename, remove, add, editing, beginEdit, endEdit }:
+export function KanbanColumn({ column, items, leadView, board, members, now, open, rename, remove, add, editing, beginEdit, endEdit, loading }:
   CardsProps & {
     column: Column; items: Task[]; leadView: boolean; rename: (name: string) => void; remove?: () => void;
-    add: () => void; editing: boolean; beginEdit: () => void; endEdit: () => void;
+    add: () => void; editing: boolean; loading: boolean; beginEdit: () => void; endEdit: () => void;
   }) {
-  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { title: column.name } });
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, disabled: loading, data: { title: column.name } });
   const amount = items.reduce((total, task) => total + proposalValue(task.valor), 0);
   const commit = (name: string) => {
     endEdit();
@@ -137,7 +137,7 @@ export function KanbanColumn({ column, items, leadView, board, members, now, ope
               if (event.key === 'Escape') { event.preventDefault(); endEdit(); }
             }} />
         </form> : <h2 className="min-w-0 flex-1 break-words text-sm font-semibold">
-          <button type="button" className="text-left hover:underline" title="Clique para renomear" onClick={beginEdit}>{column.name}</button>
+          <button type="button" disabled={loading} className="text-left hover:underline" title="Clique para renomear" onClick={beginEdit}>{column.name}</button>
         </h2>}
         <Badge variant="secondary">{items.length}</Badge>
         {remove && <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={'Excluir coluna ' + column.name} onClick={remove}>
@@ -149,9 +149,9 @@ export function KanbanColumn({ column, items, leadView, board, members, now, ope
     <div className="max-h-[65dvh] min-h-36 space-y-2 overflow-y-auto p-2">
       {items.map(task => <TaskCard key={task.id} task={task} board={board} members={members} now={now} open={open} />)}
       {!items.length && <p className="px-1 py-2 text-xs text-muted-foreground">
-        {empty[column.id as keyof typeof empty] ?? (leadView ? 'Nenhum lead nesta etapa.' : 'Nenhuma tarefa aqui.')}
+        {loading ? 'Carregando…' : (empty[column.id as keyof typeof empty] ?? (leadView ? 'Nenhum lead nesta etapa.' : 'Nenhuma tarefa aqui.'))}
       </p>}
-      {!closed(column.id) && <Button variant="ghost" className="w-full justify-start border border-dashed text-muted-foreground" onClick={add}>
+      {!closed(column.id) && <Button variant="ghost" disabled={loading} className="w-full justify-start border border-dashed text-muted-foreground" onClick={add}>
         <Plus className="mr-1 h-4 w-4" />{leadView ? 'Novo lead' : 'Adicionar tarefa'}
       </Button>}
     </div>

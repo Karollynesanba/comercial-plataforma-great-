@@ -56,8 +56,8 @@ export function useQuadro(userId?: string) {
           setTeam(config.team);
           setReady(true);
           setConnection('Sincronizado · ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-        } catch (cause) {
-          if (active) report(cause, 'Não foi possível carregar o quadro.');
+        } catch {
+          if (active) setConnection('Falha na sincronização.');
         } finally {
           running = false;
           if (active && pending) refresh();
@@ -72,7 +72,7 @@ export function useQuadro(userId?: string) {
     });
     refresh();
     void loadMembers().then(data => { if (active) setProfiles(data); })
-      .catch(cause => { if (active) report(cause, 'Não foi possível carregar os responsáveis.'); });
+      .catch(cause => { if (active) console.warn('Não foi possível carregar os responsáveis do quadro.', cause); });
     const clock = window.setInterval(() => {
       setNow(new Date());
       refresh();
@@ -85,12 +85,13 @@ export function useQuadro(userId?: string) {
       window.removeEventListener('focus', refresh);
       stop();
     };
-  }, [report, setCards, userId]);
+  }, [setCards, userId]);
 
   const write = useCallback(async (action: () => Promise<void>, message: string, quiet = false) => {
     if (!userId) return false;
     writes.current++;
     revision.current++;
+    if (!quiet) setError('');
     if (!quiet) setSaving(value => value + 1);
     try {
       await action();
@@ -113,9 +114,9 @@ export function useQuadro(userId?: string) {
       setCards(cards => cards.some(card => card.id === task.id)
         ? cards.map(card => card.id === task.id ? task : card)
         : [...cards, task]);
-      await saveTask(task, userId);
+      await saveTask(task);
     }, 'Falha ao salvar.');
-  }, [setCards, userId, write]);
+  }, [setCards, write]);
 
   const removeUnused = useCallback(async (ids: string[]) => {
     if (!ids.length) return;
@@ -148,7 +149,7 @@ export function useQuadro(userId?: string) {
     });
     await saveConfig('board', value);
     setBoard(value);
-    const results = await Promise.allSettled(moved.map(task => saveTask(task, userId)));
+    const results = await Promise.allSettled(moved.map(task => saveTask(task)));
     const failure = results.find(result => result.status === 'rejected');
     if (failure?.status === 'rejected') throw failure.reason;
   }, 'Falha ao salvar o quadro.');
@@ -169,8 +170,8 @@ export function useQuadro(userId?: string) {
     automatic.current = true;
     void write(async () => {
       const results = await Promise.allSettled([
-        ...autoToday.map(task => saveTask({ ...task, status: 'today', autoHoje: day, updatedAt: now.toISOString() }, userId)),
-        ...occurrences.map(task => saveTask(task, userId, true)),
+        ...autoToday.map(task => saveTask({ ...task, status: 'today', autoHoje: day, updatedAt: now.toISOString() })),
+        ...occurrences.map(task => saveTask(task, true)),
       ]);
       const failure = results.find(result => result.status === 'rejected');
       if (failure?.status === 'rejected') throw failure.reason;

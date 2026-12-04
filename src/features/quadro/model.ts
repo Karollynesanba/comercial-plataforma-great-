@@ -3,7 +3,7 @@ import { DEFAULT_BOARD, FINAL_IDS, ONB_CK, PRIOS } from './constants';
 export type Column = { id: string; name: string };
 export type Tab = Column & { cats: string[] };
 export type Board = { tabs: Tab[]; cols: Column[]; onbCols: Column[] };
-export type Member = { email: string; name: string; commercial_role?: string | null };
+export type Member = { id?: string; email: string; name: string; commercial_role?: string | null };
 export type Attachment = { id: string; name: string; tipo?: 'pdf' | 'csv'; size?: number; by?: string; at?: string };
 export type ChecklistItem = { t: string; done: boolean; etapa?: string };
 export type Comment = { by: string; text: string; at: string };

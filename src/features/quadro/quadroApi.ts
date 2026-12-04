@@ -52,11 +52,11 @@ export async function loadConfig() {
 }
 
 export async function loadMembers(): Promise<Member[]> {
-  const { data, error } = await supabase.from('profiles').select('full_name,email,commercial_role')
+  const { data, error } = await supabase.from('profiles').select('id,full_name,email,commercial_role')
     .eq('is_active', true).order('full_name');
   if (error) throw error;
   return data.filter(profile => profile.email).map(profile => ({
-    email: profile.email.toLowerCase(), name: profile.full_name || profile.email, commercial_role: profile.commercial_role,
+    id: profile.id, email: profile.email.trim().toLowerCase(), name: profile.full_name || profile.email, commercial_role: profile.commercial_role,
   }));
 }
 
@@ -68,13 +68,13 @@ export function subscribeBoard(onChange: () => void, onStatus: (status: string) 
   return () => { void supabase.removeChannel(channel); };
 }
 
-export function saveTask(task: Task, userId: string | undefined, ignoreDuplicates = false) {
+export function saveTask(task: Task, ignoreDuplicates = false) {
   return enqueue('task:' + task.id, async () => {
     const { id, ...data } = task;
     data.resps = responsible(task);
     data.resp = data.resps[0] ?? '';
     const { error } = await quadro.from('quadro_tarefas').upsert(
-      { id, data, ...(userId && { updated_by: userId }) },
+      { id, data },
       { onConflict: 'id', ignoreDuplicates },
     );
     if (error) throw error;
