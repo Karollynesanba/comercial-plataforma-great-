@@ -36,6 +36,7 @@ export function useQuadro(userId?: string) {
   }, []);
 
   useEffect(() => {
+    if (!userId) return;
     let active = true;
     let pending = false;
     let running = false;
@@ -167,7 +168,7 @@ export function useQuadro(userId?: string) {
   }, 'Falha ao salvar a equipe.');
 
   useEffect(() => {
-    if (!ready || !accessChecked || readOnly || saving || writes.current || automatic.current) return;
+    if (!userId || !ready || !accessChecked || readOnly || saving || writes.current || automatic.current) return;
     const day = dateKey(now);
     const autoToday = board.cols.some(column => column.id === 'today') && board.cols.some(column => column.id === 'todo')
       ? tasks.filter(task => task.setor !== 'onb' && task.status === 'todo' && task.prazo === day && task.autoHoje !== day)

@@ -11,6 +11,7 @@ interface AuthContextType {
   supabaseUser: SupabaseUser | null;
   session: Session | null;
   isAuthenticated: boolean;
+  isLocalSession: boolean;
   isLoading: boolean;
   isAdmin: boolean;
   canEdit: boolean;
@@ -49,6 +50,7 @@ const INITIAL_USERS: (User & { password: string })[] = Object.values(TEAM_USERS)
 }));
 
 const INITIAL_TEAMS: Team[] = [];
+const LOCAL_SESSION_TOKEN = 'great-local-session';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -78,8 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } as SupabaseUser;
 
     const fakeSession = {
-      access_token: 'great-local-session',
-      refresh_token: 'great-local-session',
+      access_token: LOCAL_SESSION_TOKEN,
+      refresh_token: LOCAL_SESSION_TOKEN,
       expires_at: Math.floor(Date.now() / 1000) + 86400,
       token_type: 'bearer',
       user: fakeSupabaseUser,
@@ -231,9 +233,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       setUser(userWithCorrectId);
       safeSetItem('great_user', JSON.stringify(userWithCorrectId));
-      void syncCommercialProfile(userWithCorrectId).catch((error) => {
-        console.warn('Could not sync commercial profile.', error);
-      });
+      if (!mappedUser) {
+        void syncCommercialProfile(userWithCorrectId).catch((error) => {
+          console.warn('Could not sync commercial profile.', error);
+        });
+      }
     } else {
       // User exists in Supabase but not in internal users list - fetch from database
       let role: UserRole = (mappedUser?.role as UserRole) || 'SETOR_COMERCIAL';
@@ -273,14 +277,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       setUser(newUser);
       safeSetItem('great_user', JSON.stringify(newUser));
-      void syncCommercialProfile(newUser).catch((error) => {
-        console.warn('Could not sync commercial profile.', error);
-      });
+      if (!mappedUser) {
+        void syncCommercialProfile(newUser).catch((error) => {
+          console.warn('Could not sync commercial profile.', error);
+        });
+      }
     }
   }, [users]);
 
   // Initialize auth state listener - use ref to avoid dependency on syncInternalUser
   const syncInternalUserRef = React.useRef(syncInternalUser);
+  const hasSupabaseAuthListener = React.useRef(false);
   syncInternalUserRef.current = syncInternalUser;
 
   useEffect(() => {
@@ -361,6 +368,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }, 8000); // 8 second max wait
     
+    hasSupabaseAuthListener.current = true;
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
@@ -418,6 +426,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
       clearTimeout(safetyTimeout);
+      hasSupabaseAuthListener.current = false;
       subscription.unsubscribe();
     };
   }, []); // Empty deps - use ref for syncInternalUser
@@ -458,78 +467,85 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         hostname: isBrowser ? window.location.hostname : 'server',
       });
 
-      if (canUseLocalAuth) {
-        const localUser = mappedUser ?? getUserByEmail(normalizedEmail);
-        if (!localUser) {
+      const startLocalLogin = async () => {
+        if (!mappedUser) {
           return { success: false, error: 'Email não autorizado para login interno.' };
         }
-        const authUser: User = {
-          id: localUser.email,
-          email: localUser.email,
-          name: localUser.name,
-          role: localUser.role as UserRole,
+
+        if (isSupabaseConfigured) {
+          const { data } = await supabase.auth.getSession();
+          if (data.session) {
+            const { error } = await supabase.auth.signOut({ scope: 'local' });
+            if (error) return { success: false, error: 'Não foi possível encerrar a sessão anterior.' };
+          }
+        }
+        createLocalAuthState({
+          id: mappedUser.email,
+          email: mappedUser.email,
+          name: mappedUser.name,
+          role: mappedUser.role as UserRole,
           active: true,
           createdAt: new Date(),
-        };
-
-        createLocalAuthState(authUser);
-        console.info('[auth] local auth session created', {
-          email: authUser.email,
-          userId: authUser.id,
         });
         return { success: true };
-      }
-
-      if (localEmailMatch && !localPasswordOk) {
-        return { success: false, error: 'Senha incorreta. Use Great2026! para esses acessos.' };
-      }
+      };
 
       if (!isSupabaseConfigured) {
-        return { success: false, error: 'Login indisponível neste ambiente. Use os acessos internos.' };
+        return canUseLocalAuth
+          ? await startLocalLogin()
+          : { success: false, error: 'Login indisponível neste ambiente. Use os acessos internos.' };
       }
 
-      // Try to sign in with Supabase directly for non-commercial access only.
+      // Get a real session first so commercial logins can use the Quadro's RLS policies.
       const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({
-          email,
-          password,
-        }),
+        supabase.auth.signInWithPassword({ email: normalizedEmail, password }),
         6000,
         'sign_in'
       );
 
       if (error) {
-        if (error.message.includes('Invalid login credentials')) {
-          return { success: false, error: 'Email ou senha incorretos.' };
+        if (error.code === 'invalid_credentials' || error.message.includes('Invalid login credentials')) {
+          return canUseLocalAuth
+            ? await startLocalLogin()
+            : { success: false, error: 'Email ou senha incorretos.' };
         }
-        if (error.message.includes('Email not confirmed')) {
+        if (error.code === 'email_not_confirmed' || error.message.includes('Email not confirmed')) {
           return { success: false, error: 'Email não confirmado. Verifique sua caixa de entrada.' };
         }
         return { success: false, error: error.message };
       }
 
-      if (data.user) {
-        console.info('[auth] supabase login successful', {
-          email: data.user.email,
-          userId: data.user.id,
-        });
-        // Log the login activity
-        const log: ActivityLog = {
-          id: crypto.randomUUID(),
-          userId: data.user.id,
-          userName: data.user.user_metadata?.full_name || data.user.email || '',
-          userRole: 'SETOR_COMERCIAL' as UserRole,
-          action: 'LOGIN',
-          entity: 'Session',
-          details: `Login realizado às ${new Date().toLocaleTimeString('pt-BR')}`,
-          createdAt: new Date(),
-        };
-        setActivityLogs(prev => [log, ...prev].slice(0, 500));
+      if (!data.session || !data.user) {
+        return { success: false, error: 'O Supabase não retornou uma sessão. Tente entrar novamente.' };
       }
 
+      safeRemoveItem('great_local_auth_bypass');
+      safeRemoveItem('great_local_auth_user');
+      safeRemoveItem('great_test_session_bypass');
+      if (!hasSupabaseAuthListener.current) {
+        setSession(data.session);
+        setSupabaseUser(data.user);
+        void syncInternalUserRef.current(data.user).catch((error) => {
+          console.error('Error syncing user after login:', error);
+        });
+      }
+
+      // Log the login activity
+      const log: ActivityLog = {
+        id: crypto.randomUUID(),
+        userId: data.user.id,
+        userName: data.user.user_metadata?.full_name || data.user.email || '',
+        userRole: 'SETOR_COMERCIAL' as UserRole,
+        action: 'LOGIN',
+        entity: 'Session',
+        details: `Login realizado às ${new Date().toLocaleTimeString('pt-BR')}`,
+        createdAt: new Date(),
+      };
+      setActivityLogs(prev => [log, ...prev].slice(0, 500));
+
       return { success: true };
-    } catch (error: any) {
-      const message = String(error?.message || error || 'Erro inesperado ao fazer login.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error ?? 'Erro inesperado ao fazer login.');
       const passwordOk = password === COMMERCIAL_LOGIN_PASSWORD;
 
       if (isLocalhost && passwordOk) {
@@ -709,6 +725,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [teams, logActivity]);
 
   const isAuthenticated = !!session && !!supabaseUser;
+  const isLocalSession = session?.access_token === LOCAL_SESSION_TOKEN;
   const isAdmin = user?.role === 'ADMIN';
   const canEdit =
     canEditPlatform(user?.email || '', user?.role || '') ||
@@ -724,6 +741,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabaseUser,
         session,
         isAuthenticated,
+        isLocalSession,
         isLoading,
         isAdmin,
         canEdit,
