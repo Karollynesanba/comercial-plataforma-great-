@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/brand/Logo';
@@ -21,6 +21,7 @@ import {
   Eye,
   FileText,
   BrainCircuit,
+  KanbanSquare,
   LogOut,
   Shield,
   Target,
@@ -79,13 +80,30 @@ const comercialNav: NavItem[] = [
   },
   { label: 'Inteligencia Operacional', href: '/comercial/inteligencia-operacional', icon: BrainCircuit, iconColor: 'text-emerald-500' },
   { label: 'Proje\u00e7\u00e3o', href: '/comercial/projecao', icon: Calculator, iconColor: 'text-cyan-500' },
+  { label: 'Quadro Comercial', href: '/comercial/quadro-comercial', icon: KanbanSquare, iconColor: 'text-red-500' },
 ];
 
 export function AppSidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [boardMenuExpanded, setBoardMenuExpanded] = useState(false);
+  const [smallScreen, setSmallScreen] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
   const { user, logout, isAdmin } = useAuth();
   const location = useLocation();
+  const compactBoard = location.pathname === '/comercial/quadro-comercial' && smallScreen;
+  const collapsed = compactBoard ? !boardMenuExpanded : desktopCollapsed;
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const resize = (event: MediaQueryListEvent) => setSmallScreen(event.matches);
+    query.addEventListener('change', resize);
+    return () => query.removeEventListener('change', resize);
+  }, []);
+
+  function toggleSidebar() {
+    if (compactBoard) setBoardMenuExpanded(expanded => !expanded);
+    else setDesktopCollapsed(value => !value);
+  }
 
   const isSubItemActive = (item: NavItem) =>
     item.subItems?.some((sub) => location.pathname === sub.href) ?? false;
@@ -110,7 +128,7 @@ export function AppSidebar() {
       className={cn(
         'fixed left-0 top-0 z-40 flex h-screen flex-col border-r border-white/5 transition-all duration-300',
         'bg-gradient-to-b from-[#0a1020] via-[#0b101b] to-[#090d16] text-white/70 shadow-[0_24px_80px_rgba(0,0,0,0.30)]',
-        collapsed ? 'w-[72px]' : 'w-[260px]'
+        compactBoard && collapsed ? 'w-16' : collapsed ? 'w-[72px]' : 'w-[260px]'
       )}
     >
       <div
@@ -123,7 +141,8 @@ export function AppSidebar() {
         <Button
           variant="ghost"
           size="icon-sm"
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={toggleSidebar}
+          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
           className={cn(
             'text-white/50 hover:bg-white/10 hover:text-white',
             collapsed && 'absolute -right-3 rounded-full border border-white/10 bg-[#0b101b] text-white/70'
@@ -197,6 +216,8 @@ export function AppSidebar() {
             <Link
               key={item.href}
               to={item.href}
+              aria-current={isActive ? 'page' : undefined}
+              aria-label={collapsed ? item.label : undefined}
               className={cn(
                 'relative flex items-center gap-3 overflow-hidden rounded-[16px] px-3 py-3 transition-all duration-200 group',
                 isActive
