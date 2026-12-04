@@ -17,15 +17,6 @@ interface ConfigRow {
   valor: Board | { members: Member[] };
 }
 
-export function isPermissionError(error: unknown) {
-  const value = error as { code?: string; statusCode?: string | number; status?: number; message?: string } | null;
-  return !!value && (
-    ['42501', 'PGRST301', 'PGRST302'].includes(value.code ?? '') ||
-    [401, 403].includes(Number(value.status ?? value.statusCode)) ||
-    /row.level security|permission denied|unauthorized/i.test(value.message ?? '')
-  );
-}
-
 export function errorMessage(error: unknown) {
   return (error as { message?: string } | null)?.message || 'Tente novamente.';
 }
@@ -69,12 +60,6 @@ export async function loadMembers(): Promise<Member[]> {
   }));
 }
 
-export async function hasBoardAccess() {
-  const { data, error } = await quadro.rpc('is_commercial_quadro_user');
-  if (error) throw error;
-  return data === true;
-}
-
 export function subscribeBoard(onChange: () => void, onStatus: (status: string) => void) {
   const channel = supabase.channel('quadro-comercial-' + crypto.randomUUID())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'quadro_tarefas' }, onChange)
@@ -103,7 +88,7 @@ export function deleteTask(id: string) {
     if (!data.length) {
       const { data: existing, error: readError } = await quadro.from('quadro_tarefas').select('id').eq('id', id);
       if (readError) throw readError;
-      if (existing.length || !await hasBoardAccess()) throw { code: '42501' };
+      if (existing.length) throw new Error('O Supabase recusou a exclusão do card.');
     }
   });
 }

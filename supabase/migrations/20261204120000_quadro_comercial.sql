@@ -1,6 +1,6 @@
 -- ===== Quadro Comercial =====
 
--- Função de acesso: perfil ativo com commercial_role ou admin
+-- Função de acesso: usuário autenticado
 create or replace function public.is_commercial_quadro_user()
 returns boolean
 language sql
@@ -8,12 +8,7 @@ stable
 security definer
 set search_path to 'public'
 as $function$
-  select exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid()
-      and p.is_active = true
-      and (p.commercial_role is not null or public.has_role(p.id, 'admin'::public.app_role))
-  );
+  select auth.uid() is not null;
 $function$;
 
 -- Tabelas

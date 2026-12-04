@@ -36,7 +36,8 @@ function savedTab() {
 
 export default function QuadroComercial() {
   const { user, supabaseUser, isLocalSession, logout } = useAuth();
-  const data = useQuadro(isLocalSession ? undefined : supabaseUser?.id);
+  const userId = isLocalSession ? undefined : supabaseUser?.id;
+  const data = useQuadro(userId);
   const [view, setView] = useState(savedTab);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [edit, setEdit] = useState<{ id: string; newTask?: Task }>();
@@ -45,7 +46,7 @@ export default function QuadroComercial() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [editingColumn, setEditingColumn] = useState<string>();
   const [dragging, setDragging] = useState<string>();
-  const { tasks, board, now, readOnly, ready, persist } = data;
+  const { tasks, board, now, ready, persist } = data;
   const tabs = [tabAll, ...board.tabs];
   const tab = tabs.find(item => item.id === view) ?? tabAll;
   const colsKey = columnsKey(tab.id);
@@ -60,7 +61,7 @@ export default function QuadroComercial() {
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const members = [...data.profiles, ...externalTeam];
   const day = dateKey(now);
-  const canEdit = !isLocalSession && ready && data.accessChecked && !readOnly;
+  const canEdit = !!userId && ready;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
   const filter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters(previous => ({ ...previous, [key]: value }));
@@ -163,11 +164,6 @@ export default function QuadroComercial() {
           <Button size="sm" variant="outline" onClick={() => void logout()}>Entrar novamente</Button>
         </AlertDescription>
       </Alert>}
-      {!isLocalSession && readOnly && <Alert>
-        <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>Acesso só de leitura</AlertTitle>
-        <AlertDescription>Seu acesso a este quadro é só de leitura.</AlertDescription>
-      </Alert>}
       {data.error && <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Aviso</AlertTitle>
@@ -218,8 +214,8 @@ export default function QuadroComercial() {
               <span role="status" className="ml-auto text-xs text-muted-foreground">{!isLocalSession && (data.saving ? 'Salvando…' : data.connection)}</span>
             </div>
           </Card>
-          {isLocalSession ? null : !ready ? <Card className="p-5 text-sm text-muted-foreground">
-            {data.error || readOnly ? 'Não foi possível carregar o quadro.' : 'Carregando…'}
+          {!userId ? null : !ready ? <Card className="p-5 text-sm text-muted-foreground">
+            {data.error ? 'Não foi possível carregar o quadro.' : 'Carregando…'}
           </Card> : <DndContext sensors={sensors} collisionDetection={args => {
             const pointer = pointerWithin(args);
             return pointer.length ? pointer : args.pointerCoordinates ? [] : closestCorners(args);
@@ -233,7 +229,7 @@ export default function QuadroComercial() {
             <div className="custom-scrollbar flex min-w-0 items-start gap-3 overflow-x-auto pb-4" aria-label={tab.name}>
               {columns.map(column => <KanbanColumn key={colsKey + column.id} column={column} board={board}
                 items={filtered.filter(task => (columnIds.has(task.status) ? task.status : firstColumn) === column.id).sort(sortCards)}
-                leadView={isLead} members={members} now={now} open={open} readOnly={!canEdit}
+                leadView={isLead} members={members} now={now} open={open}
                 rename={name => changeColumns(columns.map(item => item.id === column.id ? { ...item, name } : item))}
                 remove={canEdit && !closed(column.id) && columns.filter(item => !closed(item.id)).length > 1 ? () => removeColumn(column) : undefined}
                 add={() => create(column.id)} editing={editingColumn === column.id}
@@ -245,10 +241,10 @@ export default function QuadroComercial() {
         </TabsContent>
       </Tabs>
     </div>
-    {settings && <BoardSettings board={board} tasks={tasks} onClose={() => setSettings(false)} onSave={data.updateBoard} />}
-    {teamOpen && <TeamSettings members={externalTeam} tasks={tasks} onSave={data.updateTeam} onClose={() => setTeamOpen(false)} />}
-    {draft && <TaskEditor key={draft.id} initial={draft} series={tasks.find(task => task.id === draft.serieId)}
-      fresh={!!edit?.newTask} board={board} members={members} me={me} readOnly={!canEdit}
+    {canEdit && settings && <BoardSettings board={board} tasks={tasks} onClose={() => setSettings(false)} onSave={data.updateBoard} />}
+    {canEdit && teamOpen && <TeamSettings members={externalTeam} tasks={tasks} onSave={data.updateTeam} onClose={() => setTeamOpen(false)} />}
+    {canEdit && draft && <TaskEditor key={draft.id} initial={draft} series={tasks.find(task => task.id === draft.serieId)}
+      fresh={!!edit?.newTask} board={board} members={members} me={me} error={data.error}
       onClose={() => setEdit(undefined)} persist={persist} erase={data.erase} report={data.report} removeUnused={data.removeUnused}
       duplicate={task => { const copy = copyCard(task, board, me.name); setEdit({ id: copy.id, newTask: copy }); }} />}
     <Confirm value={confirmation} onClose={() => setConfirmation(null)} />
