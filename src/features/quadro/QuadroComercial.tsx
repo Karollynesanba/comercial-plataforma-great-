@@ -35,8 +35,8 @@ function savedTab() {
 }
 
 export default function QuadroComercial() {
-  const { user, supabaseUser } = useAuth();
-  const data = useQuadro(supabaseUser?.id);
+  const { user, supabaseUser, isLocalSession, logout } = useAuth();
+  const data = useQuadro(isLocalSession ? undefined : supabaseUser?.id);
   const [view, setView] = useState(savedTab);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [edit, setEdit] = useState<{ id: string; newTask?: Task }>();
@@ -60,7 +60,7 @@ export default function QuadroComercial() {
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const members = [...data.profiles, ...externalTeam];
   const day = dateKey(now);
-  const canEdit = ready && data.accessChecked && !readOnly;
+  const canEdit = !isLocalSession && ready && data.accessChecked && !readOnly;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
   const filter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters(previous => ({ ...previous, [key]: value }));
@@ -155,7 +155,15 @@ export default function QuadroComercial() {
           </Button>
         </div>
       </header>
-      {readOnly && <Alert>
+      {isLocalSession && <Alert>
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Entre novamente para usar o Quadro</AlertTitle>
+        <AlertDescription className="flex flex-wrap items-center gap-2">
+          Esta sessão é local. Entre com sua conta do Comercial para validar a sessão no Supabase.
+          <Button size="sm" variant="outline" onClick={() => void logout()}>Entrar novamente</Button>
+        </AlertDescription>
+      </Alert>}
+      {!isLocalSession && readOnly && <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Acesso só de leitura</AlertTitle>
         <AlertDescription>Seu acesso a este quadro é só de leitura.</AlertDescription>
@@ -207,10 +215,10 @@ export default function QuadroComercial() {
                 {date === 'late' ? (isLead ? 'Follow-up atrasado / parado' : 'Atrasadas') : (isLead ? 'Follow-up hoje' : 'Vencem hoje')}
                 <Badge variant="secondary" className="ml-1">{tabTasks.filter(task => dueState(task, now) === date).length}</Badge>
               </Button>)}
-              <span role="status" className="ml-auto text-xs text-muted-foreground">{data.saving ? 'Salvando…' : data.connection}</span>
+              <span role="status" className="ml-auto text-xs text-muted-foreground">{!isLocalSession && (data.saving ? 'Salvando…' : data.connection)}</span>
             </div>
           </Card>
-          {!ready ? <Card className="p-5 text-sm text-muted-foreground">
+          {isLocalSession ? null : !ready ? <Card className="p-5 text-sm text-muted-foreground">
             {data.error || readOnly ? 'Não foi possível carregar o quadro.' : 'Carregando…'}
           </Card> : <DndContext sensors={sensors} collisionDetection={args => {
             const pointer = pointerWithin(args);
