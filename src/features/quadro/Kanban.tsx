@@ -1,7 +1,8 @@
+import { useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { GripVertical, MessageSquare, Paperclip, Plus, Repeat, Trash2 } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { MemberAvatar } from './MemberAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,9 +18,17 @@ type CardsProps = {
   open?: (task: Task) => void;
 };
 
-export function TaskCard({ task, board, members, now, open }: CardsProps & { task: Task }) {
+export function TaskCard({ task, board, members, now, open, columnId }: CardsProps & { task: Task; columnId: string }) {
   const drag = useDraggable({ id: task.id, data: { title: task.title } });
-  return <div ref={drag.setNodeRef} className={cn(drag.isDragging && 'opacity-40')}>
+  const drop = useDroppable({ id: 'card:' + task.id, data: { cardId: task.id, columnId } });
+  const { setNodeRef: setDraggable } = drag;
+  const { setNodeRef: setDroppable } = drop;
+  const setNode = useCallback((node: HTMLDivElement | null) => {
+    setDraggable(node);
+    setDroppable(node);
+  }, [setDraggable, setDroppable]);
+  return <div ref={setNode} className={cn('rounded-lg', drag.isDragging && 'opacity-40',
+    drop.isOver && !drag.isDragging && 'shadow-[0_-3px_0_0_hsl(var(--primary))]')}>
     <Card className="relative overflow-hidden">
       <CardContents task={task} board={board} members={members} now={now} open={open} />
       <Button ref={drag.setActivatorNodeRef} variant="ghost" size="icon"
@@ -74,12 +83,8 @@ export function CardContents({ task, board, members, now, open }: CardsProps & {
       </span>
       <span className="flex -space-x-1.5">
         {assigned.length ? assigned.slice(0, 4).map(email => {
-          const name = members.find(member => member.email === email)?.name ?? email;
-          const parts = name.trim().split(/\s+/);
-          const initials = (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : '');
-          return <Avatar key={email} title={name} className="h-6 w-6 border-2 border-card">
-            <AvatarFallback className="text-[10px] font-bold uppercase">{initials}</AvatarFallback>
-          </Avatar>;
+          const member = members.find(item => item.email === email);
+          return <MemberAvatar key={email} name={member?.name ?? email} photo={member?.foto} className="border-2 border-card" />;
         }) : <span title="Sem responsável" className="grid h-5 w-5 place-items-center rounded-full border border-dashed">?</span>}
         {assigned.length > 4 && <span className="grid h-6 w-6 place-items-center rounded-full border bg-muted">+{assigned.length - 4}</span>}
       </span>
@@ -147,7 +152,7 @@ export function KanbanColumn({ column, items, leadView, board, members, now, ope
       {leadView && amount !== 0 && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">{money(amount)}</strong> em propostas</p>}
     </header>
     <div className="max-h-[65dvh] min-h-36 space-y-2 overflow-y-auto p-2">
-      {items.map(task => <TaskCard key={task.id} task={task} board={board} members={members} now={now} open={open} />)}
+      {items.map(task => <TaskCard key={task.id} task={task} columnId={column.id} board={board} members={members} now={now} open={open} />)}
       {!items.length && <p className="px-1 py-2 text-xs text-muted-foreground">
         {loading ? 'Carregando…' : (empty[column.id as keyof typeof empty] ?? (leadView ? 'Nenhum lead nesta etapa.' : 'Nenhuma tarefa aqui.'))}
       </p>}

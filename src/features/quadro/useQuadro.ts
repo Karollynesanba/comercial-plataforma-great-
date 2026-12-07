@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_BOARD } from './constants';
-import { dateKey, recurrence, statusPatch } from './model';
+import { dateKey, moveCardInOrder, recurrence, statusPatch } from './model';
 import type { Board, Member, Task } from './model';
 import {
   deleteTask, errorMessage, loadConfig, loadMembers,
-  loadTasks, removeAttachments, saveConfig, saveTask, subscribeBoard,
+  loadTasks, removeAttachments, saveConfig, savePhoto, saveTask, saveTasks, subscribeBoard,
 } from './quadroApi';
 
 export function useQuadro(userId?: string) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [board, setBoard] = useState<Board>(DEFAULT_BOARD);
   const [team, setTeam] = useState<Member[]>([]);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const [profiles, setProfiles] = useState<Member[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -54,6 +55,7 @@ export function useQuadro(userId?: string) {
           setCards(() => cards);
           setBoard(config.board);
           setTeam(config.team);
+          setPhotos(config.photos);
           setReady(true);
           setConnection('Sincronizado · ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
         } catch {
@@ -118,6 +120,34 @@ export function useQuadro(userId?: string) {
     }, 'Falha ao salvar.');
   }, [setCards, write]);
 
+  const persistBatch = (items: Task[], failure: string) => {
+    if (!items.length) return Promise.resolve(true);
+    const updatedAt = new Date().toISOString();
+    const batch = items.map(item => ({ ...item, updatedAt }));
+    return write(async () => {
+      const changes = new Map(batch.map(item => [item.id, item]));
+      setCards(cards => [...cards.map(item => {
+        const changed = changes.get(item.id);
+        changes.delete(item.id);
+        return changed ?? item;
+      }), ...changes.values()]);
+      await saveTasks(batch);
+    }, failure);
+  };
+
+  const move = (id: string, status: string, beforeId?: string) =>
+    persistBatch(moveCardInOrder(current.current, board, id, status, beforeId), 'Falha ao mover o card.');
+
+  const updatePhoto = (email: string, photo?: string) => write(async () => {
+    await savePhoto(email, photo);
+    setPhotos(previous => {
+      const next = { ...previous };
+      if (photo) next[email] = photo;
+      else delete next[email];
+      return next;
+    });
+  }, 'Falha ao salvar a foto.');
+
   const removeUnused = useCallback(async (ids: string[]) => {
     if (!ids.length) return;
     const stillUsed = new Set((await loadTasks()).flatMap(task => task.anexos?.map(item => item.id) ?? []));
@@ -170,7 +200,7 @@ export function useQuadro(userId?: string) {
     automatic.current = true;
     void write(async () => {
       const results = await Promise.allSettled([
-        ...autoToday.map(task => saveTask({ ...task, status: 'today', autoHoje: day, updatedAt: now.toISOString() })),
+        ...autoToday.map(task => saveTask({ ...task, status: 'today', ordem: undefined, autoHoje: day, updatedAt: now.toISOString() })),
         ...occurrences.map(task => saveTask(task, true)),
       ]);
       const failure = results.find(result => result.status === 'rejected');
@@ -182,7 +212,7 @@ export function useQuadro(userId?: string) {
   }, [board, now, ready, saving, tasks, userId, write]);
 
   return {
-    tasks, board, team, profiles, ready, error, connection, now, saving, setError, report, persist, erase,
-    updateBoard, updateTeam, removeUnused, refresh: () => requestRefresh.current(),
+    tasks, board, team, photos, profiles, ready, error, connection, now, saving, setError, report, persist, erase,
+    updateBoard, updateTeam, updatePhoto, move, persistBatch, removeUnused, refresh: () => requestRefresh.current(),
   };
 }

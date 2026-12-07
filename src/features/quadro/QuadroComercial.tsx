@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCorners,
   pointerWithin, useSensor, useSensors,
@@ -14,7 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BoardSettings, TeamSettings } from './BoardSettings';
 import { ORIGENS, PACOTES, PRIOS } from './constants';
 import { CardContents, KanbanColumn } from './Kanban';
-import { closed, columnsKey, copyCard, dateKey, dueState, lead, newCard, pending, responsible, sortCards, statusPatch } from './model';
+import { cardColumn, closed, columnsKey, copyCard, dateKey, dueState, lead, newCard, pending, responsible, sortCards } from './model';
 import type { Board, Column, Member, Task } from './model';
 import { Choice, Confirm } from './QuadroFields';
 import type { Confirmation } from './QuadroFields';
@@ -62,7 +63,8 @@ export default function QuadroComercial() {
   const profileEmails = new Set(data.profiles.map(profile => profile.email));
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const people = [...data.profiles, ...externalTeam];
-  const members = me.email && !people.some(member => member.email === me.email) ? [...people, me] : people;
+  const members = (me.email && !people.some(member => member.email === me.email) ? [...people, me] : people)
+    .map(member => ({ ...member, foto: data.photos[member.email] }));
   const day = dateKey(now);
   const canEdit = !!userId && ready;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
@@ -86,8 +88,6 @@ export default function QuadroComercial() {
       (!filters.date || dueState(task, now) === filters.date) &&
       (!isLead || ((!filters.origin || task.origem === filters.origin) && (!filters.package || task.pacote === filters.package)));
   });
-  const firstColumn = columns[0].id;
-  const columnIds = new Set(columns.map(column => column.id));
   const active = tasks.find(task => task.id === dragging);
   const draft = edit?.newTask ?? tasks.find(task => task.id === edit?.id);
 
@@ -105,14 +105,28 @@ export default function QuadroComercial() {
   }
 
   const open = (task: Task) => setEdit({ id: task.id });
-  function move(task: Task, status: string) {
-    if (!canEdit || status === task.status || !board[columnsKey(task.setor)].some(column => column.id === status)) return;
+  function move(task: Task, status: string, beforeId?: string) {
+    if (!canEdit || task.id === beforeId || !board[columnsKey(task.setor)].some(column => column.id === status)) return;
+    const changedColumn = status !== task.status;
     const run = async () => {
-      if (await persist(task, statusPatch(task, status)) && status === 'perdido' && !task.motivoPerda) open(task);
+      if (await data.move(task.id, status, beforeId) && changedColumn && status === 'perdido' && !task.motivoPerda) open(task);
     };
-    if (lead(task) && status === 'entregue' && pending(task).length) {
+    if (changedColumn && lead(task) && status === 'entregue' && pending(task).length) {
       setConfirmation(closingConfirmation(task, board, () => { void run(); }, () => open(task)));
     } else void run();
+  }
+
+  async function duplicate(task: Task, count: number) {
+    if (count === 1) {
+      const copy = copyCard(task, board, me.name);
+      setEdit({ id: copy.id, newTask: copy });
+      return true;
+    }
+    const copies = Array.from({ length: count }, (_, index) => copyCard(task, board, me.name, ' (' + (index + 2) + ')'));
+    if (!await data.persistBatch(copies, 'Falha ao duplicar os cards.')) return false;
+    setEdit(undefined);
+    toast.success(count + ' cópias criadas.');
+    return true;
   }
 
   const changeColumns = (next: Column[], extra?: (board: Board) => void) => {
@@ -214,17 +228,24 @@ export default function QuadroComercial() {
           </Card>
           <DndContext sensors={sensors} collisionDetection={args => {
             const pointer = pointerWithin(args);
-            return pointer.length ? pointer : args.pointerCoordinates ? [] : closestCorners(args);
+            if (args.pointerCoordinates) {
+              const card = pointer.find(hit => String(hit.id).startsWith('card:'));
+              return card ? [card] : pointer;
+            }
+            return closestCorners(args);
           }} onDragStart={event => setDragging(String(event.active.id))}
             onDragCancel={() => setDragging(undefined)}
             onDragEnd={event => {
               setDragging(undefined);
               const task = tasks.find(item => item.id === event.active.id);
-              if (task && event.over) move(task, String(event.over.id));
+              if (task && event.over) {
+                const target = event.over.data.current;
+                move(task, target?.columnId ?? String(event.over.id), target?.cardId);
+              }
             }}>
             <div className="custom-scrollbar flex min-w-0 items-start gap-3 overflow-x-auto pb-4" aria-label={tab.name}>
               {columns.map(column => <KanbanColumn key={colsKey + column.id} column={column} board={board}
-                items={filtered.filter(task => (columnIds.has(task.status) ? task.status : firstColumn) === column.id).sort(sortCards)}
+                items={filtered.filter(task => cardColumn(task, columns) === column.id).sort(sortCards)}
                 leadView={isLead} members={members} now={now} open={open} loading={!ready}
                 rename={name => changeColumns(columns.map(item => item.id === column.id ? { ...item, name } : item))}
                 remove={canEdit && !closed(column.id) && columns.filter(item => !closed(item.id)).length > 1 ? () => removeColumn(column) : undefined}
@@ -238,11 +259,11 @@ export default function QuadroComercial() {
       </Tabs>
     </div>
     {canEdit && settings && <BoardSettings board={board} tasks={tasks} onClose={() => setSettings(false)} onSave={data.updateBoard} />}
-    {canEdit && teamOpen && <TeamSettings members={externalTeam} tasks={tasks} onSave={data.updateTeam} onClose={() => setTeamOpen(false)} />}
+    {canEdit && teamOpen && <TeamSettings members={members} externalTeam={externalTeam} tasks={tasks} onSave={data.updateTeam} onPhoto={data.updatePhoto} onClose={() => setTeamOpen(false)} />}
     {canEdit && draft && <TaskEditor key={draft.id} initial={draft} series={tasks.find(task => task.id === draft.serieId)}
       fresh={!!edit?.newTask} board={board} members={members} me={me} error={data.error}
       onClose={() => setEdit(undefined)} persist={persist} erase={data.erase} report={data.report} removeUnused={data.removeUnused}
-      duplicate={task => { const copy = copyCard(task, board, me.name); setEdit({ id: copy.id, newTask: copy }); }} />}
+      duplicate={duplicate} />}
     <Confirm value={confirmation} onClose={() => setConfirmation(null)} />
   </section>;
 }

@@ -3,15 +3,16 @@ import { DEFAULT_BOARD, FINAL_IDS, ONB_CK, PRIOS } from './constants';
 export type Column = { id: string; name: string };
 export type Tab = Column & { cats: string[] };
 export type Board = { tabs: Tab[]; cols: Column[]; onbCols: Column[] };
-export type Member = { id?: string; email: string; name: string; commercial_role?: string | null };
+export type Member = { id?: string; email: string; name: string; commercial_role?: string | null; foto?: string };
 export type Attachment = { id: string; name: string; tipo?: 'pdf' | 'csv'; size?: number; by?: string; at?: string };
-export type ChecklistItem = { t: string; done: boolean; etapa?: string };
+export type ChecklistItem = { t: string; done: boolean; etapa?: string; resp?: string };
 export type Comment = { by: string; text: string; at: string };
 export type Task = {
   id: string;
   title: string;
   setor: string;
   status: string;
+  ordem?: number;
   cat?: string;
   prio?: string;
   desc?: string;
@@ -99,12 +100,34 @@ export const money = (value: number) => value.toLocaleString('pt-BR', {
   style: 'currency', currency: 'BRL', maximumFractionDigits: 0,
 });
 
+export const cardColumn = (task: Task, columns: Column[]) =>
+  columns.some(column => column.id === task.status) ? task.status : columns[0].id;
+
 export function sortCards(a: Task, b: Task) {
+  const order = (task: Task) => Number.isFinite(task.ordem) ? task.ordem! : Infinity;
+  const manual = order(a) - order(b);
+  if (manual) return manual;
   if (closed(a.status) && closed(b.status)) return (b.doneAt ?? '').localeCompare(a.doneAt ?? '');
   if (lead(a)) return (a.etapaDesde ?? a.createdAt ?? '').localeCompare(b.etapaDesde ?? b.createdAt ?? '');
   const rank = (task: Task) => PRIOS.findIndex(priority => priority.id === task.prio);
   const due = (task: Task) => (task.prazo || '9999') + (task.hora || '99:99');
   return (rank(a) < 0 ? 2 : rank(a)) - (rank(b) < 0 ? 2 : rank(b)) || due(a).localeCompare(due(b));
+}
+
+export function moveCardInOrder(tasks: Task[], board: Board, id: string, status: string, beforeId?: string) {
+  const task = tasks.find(item => item.id === id);
+  if (!task || id === beforeId) return [];
+  const columns = board[columnsKey(task.setor)];
+  if (!columns.some(column => column.id === status)) return [];
+  const others = tasks.filter(item => item.id !== id && lead(item) === lead(task) && cardColumn(item, columns) === status).sort(sortCards);
+  const before = beforeId ? others.findIndex(item => item.id === beforeId) : -1;
+  others.splice(before < 0 ? others.length : before, 0, task);
+  return others.flatMap((item, index) => {
+    const ordem = (index + 1) * 10;
+    const changedColumn = item.id === id && item.status !== status;
+    if (!changedColumn && item.ordem === ordem) return [];
+    return [{ ...item, ...(changedColumn && statusPatch(item, status)), ordem }];
+  });
 }
 
 export function normalizeBoard(input?: Partial<Board>): Board {
@@ -154,17 +177,19 @@ export function statusPatch(task: Task, status: string): Partial<Task> {
   const now = new Date().toISOString();
   return {
     status,
+    ordem: undefined,
     doneAt: closed(status) ? now : undefined,
     ...(lead(task) ? { etapaDesde: now } : { aguardando: status === 'waiting' ? task.aguardando : '' }),
   };
 }
 
-export function copyCard(task: Task, board: Board, by: string): Task {
+export function copyCard(task: Task, board: Board, by: string, suffix = ' (cópia)'): Task {
   const now = new Date().toISOString();
   return {
     ...task,
     id: crypto.randomUUID(),
-    title: task.title + ' (cópia)',
+    title: task.title + suffix,
+    ordem: undefined,
     status: lead(task) || closed(task.status) ? board[columnsKey(task.setor)][0].id : task.status,
     checklist: task.checklist?.map(item => ({ ...item, done: false })),
     comments: [],
@@ -203,6 +228,7 @@ export function recurrence(tasks: Task[], board: Board, day: string) {
         prazo: date,
         status: date === day && today ? today : board.cols[0].id,
         repetirDias: undefined,
+        ordem: undefined,
         updatedAt: undefined,
         doneAt: undefined,
         autoHoje: undefined,

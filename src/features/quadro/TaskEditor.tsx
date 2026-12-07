@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { MemberAvatar } from './MemberAvatar';
+import { ChecklistAdd, DescriptionField } from './TaskFields';
 import { cn } from '@/lib/utils';
 import { AttachmentViewer } from './AttachmentViewer';
 import { MOTIVOS, ORIGENS, PACOTES, PRIOS, WAIT_OPTS } from './constants';
@@ -32,7 +33,7 @@ type Props = {
   onClose: () => void;
   persist: (task: Task, patch?: Partial<Task>) => Promise<boolean>;
   erase: (task: Task) => Promise<boolean>;
-  duplicate: (task: Task) => void;
+  duplicate: (task: Task, count: number) => Promise<boolean>;
   removeUnused: (ids: string[]) => Promise<void>;
   report: (error: unknown, message: string) => void;
 };
@@ -43,6 +44,7 @@ export function TaskEditor({
   const [draft, setDraft] = useState(initial);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [viewer, setViewer] = useState<Attachment>();
+  const [copies, setCopies] = useState('1');
   const [uploading, setUploading] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [saveLabel, setSaveLabel] = useState('Salvo automaticamente');
@@ -277,6 +279,7 @@ export function TaskEditor({
               variant={selected.includes(email) ? 'default' : 'outline'} aria-pressed={selected.includes(email)}
               title={[email, members.find(member => member.email === email)?.commercial_role].filter(Boolean).join(' · ')}
               onClick={() => patch({ resps: selected.includes(email) ? selected.filter(item => item !== email) : [...selected, email] })}>
+              <MemberAvatar name={names(email)} photo={members.find(member => member.email === email)?.foto} />
               {names(email)}
             </Button>)}</div>
             {!people.length && <p className="text-sm text-muted-foreground">Nenhum responsável disponível.</p>}
@@ -299,10 +302,9 @@ export function TaskEditor({
             {draft.status === 'waiting' && choice('aguardando', 'Aguardando quem?', WAIT_OPTS.filter(Boolean), 'Selecione')}
             {linkInput('link', 'Link do documento', 'Link da proposta, planilha, CRM ou Drive', true)}
           </>}
-          <Field label={isLead ? 'Observações' : 'Descrição'} wide>
-            <Textarea value={draft.desc ?? ''} onChange={event => patch({ desc: event.target.value })}
-              placeholder={isLead ? 'Dores, objeções, contexto da conversa, observações' : 'O que precisa ser feito, contexto, observações'} />
-          </Field>
+          <DescriptionField label={isLead ? 'Observações' : 'Descrição'} title={draft.title} value={draft.desc ?? ''}
+            onChange={desc => patch({ desc })}
+            placeholder={isLead ? 'Dores, objeções, contexto da conversa, observações' : 'O que precisa ser feito, contexto, observações'} />
           <section id={fileId + '-check'} className="space-y-2 border-t pt-3 sm:col-span-2">
             <h3 className="font-semibold">{isLead ? 'Checklist do funil' : 'Checklist'}</h3>
             {groups.map(group => {
@@ -312,20 +314,27 @@ export function TaskEditor({
                   {cols.find(column => column.id === group)?.name ?? 'Outros'} · {rows.filter(({ item }) => item.done).length}/{rows.length}
                   {group === draft.status && ' · etapa atual'}
                 </p>}
-                {rows.map(({ item, index }) => <div key={index} className="flex items-center justify-between gap-2">
-                  <label className={cn('flex items-center gap-2 text-sm', item.done && 'text-muted-foreground line-through')}>
+                {rows.map(({ item, index }) => <div key={index} className="flex flex-wrap items-center justify-between gap-2">
+                  <label className={cn('flex min-w-28 flex-1 items-center gap-2 break-words text-sm', item.done && 'text-muted-foreground line-through')}>
                     <Checkbox checked={item.done} onCheckedChange={checked => patch({
                       checklist: checklist.map((entry, key) => key === index ? { ...entry, done: checked === true } : entry),
                     })} />{item.t}
                   </label>
+                  {item.resp && <MemberAvatar name={names(item.resp)} photo={members.find(member => member.email === item.resp)?.foto} />}
+                  <Choice label={'Responsável pelo item ' + item.t} placeholder="Responsável" value={item.resp ?? ''}
+                    className="h-8 max-w-[10rem] px-2 text-xs"
+                    options={[...new Set([...people, ...(item.resp ? [item.resp] : [])])].map(email => ({ id: email, name: names(email) }))}
+                    onChange={resp => patch({ checklist: checklist.map((entry, key) => key === index
+                      ? { ...entry, resp: resp || undefined } : entry) })} />
                   <Button variant="ghost" size="sm" aria-label={'Remover item ' + item.t}
                     onClick={() => patch({ checklist: checklist.filter((_, key) => key !== index) })}>Remover</Button>
                 </div>)}
               </div>;
             })}
             {!checklist.length && <p className="text-sm text-muted-foreground">Quebre a tarefa em etapas. Ex.: montar proposta → revisar valores → enviar no WhatsApp.</p>}
-            <AddRow placeholder={isLead ? 'Novo item na etapa atual' : 'Nova etapa'} action="Adicionar"
-              onAdd={t => patch({ checklist: [...checklist, { t, done: false, ...(isLead && { etapa: draft.status }) }] })} />
+            <ChecklistAdd label={isLead ? 'Novo item na etapa atual' : 'Nova etapa'}
+              onAdd={lines => patch({ checklist: [...(last.current.checklist ?? []),
+                ...lines.map(t => ({ t, done: false, ...(isLead && { etapa: last.current.status }) }))] })} />
           </section>
         </fieldset>
         <section className="my-4 space-y-2 border-t pt-3">
@@ -373,9 +382,21 @@ export function TaskEditor({
         <DialogFooter className="gap-2 border-t pt-3 sm:justify-between sm:space-x-0">
           <div className="flex flex-wrap gap-2">
             {!fresh && <>
-              <Button variant="outline" disabled={uploading || committing} onClick={async () => {
-                if (await flush()) { terminating.current = true; duplicate(last.current); }
-              }}>Duplicar</Button>
+              <form className="flex items-center gap-1.5" onSubmit={async event => {
+                event.preventDefault();
+                if (uploading || committing) return;
+                setCommitting(true);
+                const count = Math.max(1, Math.min(50, Number.parseInt(copies, 10) || 1));
+                try {
+                  if (await flush() && await duplicate(last.current, count)) terminating.current = true;
+                } finally {
+                  setCommitting(false);
+                }
+              }}>
+                <Input type="number" min={1} max={50} value={copies} onChange={event => setCopies(event.target.value)}
+                  disabled={uploading || committing} aria-label="Quantidade de cópias" className="w-16 px-2" />
+                <Button type="submit" variant="outline" disabled={uploading || committing}>Duplicar</Button>
+              </form>
               <Button variant="outline" className="text-destructive" disabled={uploading || committing} onClick={() => setConfirmation({
                 title: isLead ? 'Excluir lead?' : 'Excluir tarefa?',
                 description: last.current.title, label: 'Confirmar exclusão',

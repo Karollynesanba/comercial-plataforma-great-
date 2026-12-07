@@ -12,19 +12,25 @@ interface TaskRow {
   id: string;
   data: Omit<Task, 'id'>;
 }
+const PHOTO_KEY = 'team_photo:';
+
 interface ConfigRow {
   chave: string;
-  valor: Board | { members: Member[] };
+  valor: Board | { members: Member[] } | { photo: string };
 }
 
 export function errorMessage(error: unknown) {
   return (error as { message?: string } | null)?.message || 'Tente novamente.';
 }
 
-function enqueue<T>(key: string, operation: () => Promise<T>) {
-  const promise = (queue.get(key) ?? Promise.resolve()).catch(() => undefined).then(operation);
-  queue.set(key, promise);
-  const release = () => { if (queue.get(key) === promise) queue.delete(key); };
+function enqueue<T>(keys: string | string[], operation: () => Promise<T>) {
+  const pendingKeys = typeof keys === 'string' ? [keys] : keys;
+  const pending = pendingKeys.flatMap(key => queue.get(key) ?? []);
+  const promise = Promise.allSettled(pending).then(operation);
+  pendingKeys.forEach(key => queue.set(key, promise));
+  const release = () => {
+    pendingKeys.forEach(key => { if (queue.get(key) === promise) queue.delete(key); });
+  };
   void promise.then(release, release);
   return promise;
 }
@@ -45,6 +51,11 @@ export async function loadConfig() {
   const { data, error } = await quadro.from('quadro_config').select('chave,valor').returns<ConfigRow[]>();
   if (error) throw error;
   return {
+    photos: Object.fromEntries(data.flatMap(row => {
+      const photo = (row.valor as { photo?: string } | null)?.photo;
+      return row.chave.startsWith(PHOTO_KEY) && typeof photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(photo)
+        ? [[row.chave.slice(PHOTO_KEY.length), photo]] : [];
+    })),
     board: normalizeBoard(data.find(row => row.chave === 'board')?.valor as Board | undefined),
     team: ((data.find(row => row.chave === 'team')?.valor as { members?: Member[] } | undefined)?.members ?? [])
       .filter(member => member.email && member.name).map(member => ({ ...member, email: member.email.toLowerCase() })),
@@ -68,16 +79,34 @@ export function subscribeBoard(onChange: () => void, onStatus: (status: string) 
   return () => { void supabase.removeChannel(channel); };
 }
 
+function taskRow(task: Task) {
+  const { id, ...data } = task;
+  data.resps = responsible(task);
+  data.resp = data.resps[0] ?? '';
+  return { id, data };
+}
+
 export function saveTask(task: Task, ignoreDuplicates = false) {
   return enqueue('task:' + task.id, async () => {
-    const { id, ...data } = task;
-    data.resps = responsible(task);
-    data.resp = data.resps[0] ?? '';
-    const { error } = await quadro.from('quadro_tarefas').upsert(
-      { id, data },
-      { onConflict: 'id', ignoreDuplicates },
-    );
+    const { error } = await quadro.from('quadro_tarefas').upsert(taskRow(task), { onConflict: 'id', ignoreDuplicates });
     if (error) throw error;
+  });
+}
+
+export function saveTasks(tasks: Task[]) {
+  return enqueue(tasks.map(task => 'task:' + task.id), async () => {
+    const { error } = await quadro.from('quadro_tarefas').upsert(tasks.map(taskRow), { onConflict: 'id' });
+    if (error) throw error;
+  });
+}
+
+export function savePhoto(email: string, photo?: string) {
+  const chave = PHOTO_KEY + email;
+  return enqueue('config:' + chave, async () => {
+    const result = photo
+      ? await quadro.from('quadro_config').upsert({ chave, valor: { photo } }, { onConflict: 'chave' })
+      : await quadro.from('quadro_config').delete().eq('chave', chave);
+    if (result.error) throw result.error;
   });
 }
 

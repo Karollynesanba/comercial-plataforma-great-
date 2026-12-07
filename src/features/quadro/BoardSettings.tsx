@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MemberPhoto } from './MemberPhoto';
 import { ArrowDown, ArrowUp, Lock, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -134,8 +135,9 @@ function OrderButtons({ name, up, down, move }: { name: string; up: boolean; dow
   </>;
 }
 
-export function TeamSettings({ members, tasks, onSave, onClose }: {
-  members: Member[]; tasks: Task[]; onSave: (team: Member[]) => Promise<boolean>; onClose: () => void;
+export function TeamSettings({ members, externalTeam, tasks, onSave, onPhoto, onClose }: {
+  members: Member[]; externalTeam: Member[]; tasks: Task[]; onSave: (team: Member[]) => Promise<boolean>;
+  onPhoto: (email: string, photo?: string) => Promise<boolean>; onClose: () => void;
 }) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [notice, setNotice] = useState('');
@@ -144,21 +146,26 @@ export function TeamSettings({ members, tasks, onSave, onClose }: {
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto">
         <DialogHeader>
           <DialogTitle>Equipe comercial</DialogTitle>
-          <DialogDescription>Cadastre os integrantes da equipe que não possuem login.</DialogDescription>
+          <DialogDescription>Gerencie as fotos dos responsáveis e cadastre integrantes sem login.</DialogDescription>
         </DialogHeader>
         {members.map(member => {
           const open = tasks.filter(task => !closed(task.status) && responsible(task).includes(member.email)).length;
-          const remove = () => { void onSave(members.filter(item => item.email !== member.email)); };
+          const remove = async () => {
+            if (await onSave(externalTeam.filter(item => item.email !== member.email)) && member.foto) {
+              await onPhoto(member.email);
+            }
+          };
           return <div key={member.email} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
             <strong className="flex-1">{member.name}</strong>
             <span className="text-muted-foreground">{open ? open + (open === 1 ? ' aberto' : ' abertos') : 'Sem cards'}</span>
-            <Button variant="ghost" size="sm" onClick={() => {
+            <MemberPhoto member={member} onSave={onPhoto} />
+            {externalTeam.some(item => item.email === member.email) && <Button variant="ghost" size="sm" onClick={() => {
               if (!open) remove();
               else setConfirmation({
                 title: 'Remover ' + member.name + '?', description: 'Cards em aberto: ' + open,
                 label: 'Remover mesmo', confirm: remove,
               });
-            }}>Remover</Button>
+            }}>Remover</Button>}
           </div>;
         })}
         {!members.length && <p className="text-sm text-muted-foreground">Nenhuma pessoa cadastrada.</p>}
@@ -169,7 +176,7 @@ export function TeamSettings({ members, tasks, onSave, onClose }: {
             return;
           }
           setNotice('');
-          void onSave([...members, { name: normalized, email: 'p-' + crypto.randomUUID() }]);
+          void onSave([...externalTeam, { name: normalized, email: 'p-' + crypto.randomUUID() }]);
         }} />
         {notice && <p role="status" className="text-sm text-destructive">{notice}</p>}
         <DialogFooter><Button onClick={onClose}>Fechar</Button></DialogFooter>
