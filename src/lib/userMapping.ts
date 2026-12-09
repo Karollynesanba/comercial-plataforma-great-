@@ -98,6 +98,18 @@ export const TEAM_USERS: Record<string, UserMapping> = {
 };
 
 // Get user mapping by email
+export function commercialDisplayName(email: string, ...candidates: unknown[]): string {
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim() && !candidate.includes('@')) {
+      return candidate.trim();
+    }
+  }
+
+  const firstName = email.trim().split('@')[0].split(/[._+\d-]+/).find(part => /\p{L}/u.test(part));
+  if (!firstName) return 'Usuário';
+  return firstName.charAt(0).toLocaleUpperCase('pt-BR') + firstName.slice(1).toLocaleLowerCase('pt-BR');
+}
+
 export function getUserByEmail(email: string): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(
     u => u.email.toLowerCase() === email.toLowerCase()

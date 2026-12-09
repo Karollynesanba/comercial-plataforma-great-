@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import { User, UserRole, Module, ActivityLog, Team } from '@/types';
-import { COMMERCIAL_LOGIN_EMAILS, COMMERCIAL_LOGIN_PASSWORD, TEAM_USERS, canEditPlatform, getUserByEmail, getUserByName, isCoordinator } from '@/lib/userMapping';
+import { COMMERCIAL_LOGIN_EMAILS, COMMERCIAL_LOGIN_PASSWORD, TEAM_USERS, canEditPlatform, commercialDisplayName, getUserByEmail, getUserByName, isCoordinator } from '@/lib/userMapping';
 import { supabase, isSupabaseConfigured } from '@/integrations/supabase/client';
 import { safeGetItem, safeSetItem, safeRemoveItem } from '@/lib/safeStorage';
 import { buildLocalUser } from '@/lib/localBackupBootstrap';
@@ -64,7 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedModule, setSelectedModule] = useState<Module | null>('COMERCIAL');
 
-  function createLocalAuthState(authUser: User) {
+  function createLocalAuthState(account: User) {
+    const authUser = { ...account, name: commercialDisplayName(account.email, account.name) };
     const now = new Date().toISOString();
     const fakeSupabaseUser = {
       id: authUser.id,
@@ -100,22 +101,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function syncCommercialProfile(authUser: User) {
     if (!isSupabaseConfigured) return;
 
-    const mappedUser = getUserByEmail(authUser.email);
-    console.info('[auth] syncing commercial profile', {
-      email: authUser.email,
-      userId: authUser.id,
-      commercialRole: mappedUser?.role || null,
-    });
-    await supabase
+    const { error } = await supabase
       .from('profiles')
-      .update({
-        full_name: authUser.name,
-        email: authUser.email,
-        commercial_role: mappedUser?.role === 'SDR' || mappedUser?.role === 'CLOSER' || mappedUser?.role === 'COORDENADOR_COMERCIAL'
-          ? mappedUser.role
-          : null,
-      })
+      .update({ full_name: authUser.name, email: authUser.email })
       .eq('id', authUser.id);
+    if (error) throw error;
   }
 
   function withTimeout<T>(thenable: PromiseLike<T>, ms: number, label: string): Promise<T> {
@@ -151,12 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const baselineUser: User = {
         id: supabaseUserData.id,
         email: supabaseUserData.email || '',
-        name:
-          (mappedUser?.name as string) ||
-          (foundUser?.name as string) ||
-          supabaseUserData.user_metadata?.full_name ||
-          supabaseUserData.email ||
-          '',
+        name: commercialDisplayName(email, mappedUser?.name, foundUser?.name, supabaseUserData.user_metadata?.full_name),
         role: baselineRole,
         active: true,
         createdAt: new Date(),
@@ -190,6 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Fetch the commercial role from database
     let dbCommercialRole: string | null = null;
+    let profileName: string | null = null;
 
     try {
       const { data: profile } = await withTimeout(
@@ -203,6 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
       
       dbCommercialRole = profile?.commercial_role || null;
+      profileName = profile?.full_name ?? null;
       setCommercialRole(dbCommercialRole);
     } catch (error) {
       console.error('Error fetching profile roles:', error);
@@ -229,6 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userWithCorrectId: User = {
         ...userWithoutPassword,
         id: supabaseUserData.id,
+        name: commercialDisplayName(email ?? '', mappedUser?.name, profileName, userWithoutPassword.name, supabaseUserData.user_metadata?.full_name),
         role: finalRole,
       };
       setUser(userWithCorrectId);
@@ -251,26 +239,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role = mappedUser.role as UserRole;
       }
 
-      let profileName: string | null = null;
-      try {
-        const { data: profile } = await withTimeout(
-          supabase
-            .from('profiles')
-            .select('full_name')
-            .eq('id', supabaseUserData.id)
-            .maybeSingle(),
-          4000,
-          'fetch_profile_name'
-        );
-        profileName = profile?.full_name ?? null;
-      } catch (err) {
-        console.error('Error fetching profile name:', err);
-      }
-
       const newUser: User = {
         id: supabaseUserData.id,
         email: supabaseUserData.email || '',
-        name: profileName || mappedUser?.name || supabaseUserData.user_metadata?.full_name || supabaseUserData.email || '',
+        name: commercialDisplayName(email ?? '', profileName, mappedUser?.name, supabaseUserData.user_metadata?.full_name),
         role,
         active: true,
         createdAt: new Date(),
@@ -534,7 +506,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const log: ActivityLog = {
         id: crypto.randomUUID(),
         userId: data.user.id,
-        userName: data.user.user_metadata?.full_name || data.user.email || '',
+        userName: commercialDisplayName(data.user.email ?? '', data.user.user_metadata?.full_name),
         userRole: 'SETOR_COMERCIAL' as UserRole,
         action: 'LOGIN',
         entity: 'Session',
