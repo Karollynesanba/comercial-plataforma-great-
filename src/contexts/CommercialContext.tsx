@@ -11,6 +11,8 @@ import { safeGetItem } from '@/lib/safeStorage';
 import { useQueryClient } from '@tanstack/react-query';
 import { COMMERCIAL_YES_NO_MAYBE_OPTIONS, coerceCommercialAnswer, type CommercialYesNoMaybe } from '@/lib/commercialAnswer';
 
+import { TEAM_USERS } from '@/lib/userMapping';
+
 export type PipelineStage = 'NOVO' | 'NO_SHOW' | 'TAXA_INTERESSE' | 'NEGOCIACAO' | 'PERDIDO' | 'FECHADO';
 export type Formulario = 'S1' | 'S2';
 export type Vendedor = 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
@@ -41,7 +43,7 @@ export type TemSocio = CommercialYesNoMaybe;
 export type TemMkt = CommercialYesNoMaybe;
 export type TemSecretaria = CommercialYesNoMaybe;
 export type SalaoOuClinica = string;
-export type Agendador = 'PEDRO' | 'PEDRO_H' | 'PEDRO_JUAN' | 'HEBERT' | 'ALAN' | 'RAUL' | 'CLED' | 'CAETANO' | 'XAVIER' | 'JOAO_VITOR' | 'CLERISTON' | 'THIAGO_HENRIQUE';
+export type Agendador = 'PEDRO' | 'PEDRO_H' | 'PEDRO_JUAN' | 'HEBERT' | 'ALAN' | 'RAUL' | 'CLED' | 'CAETANO' | 'XAVIER' | 'JOAO_VITOR' | 'CLERISTON' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE';
 export type PodeInvestir = 'SIM' | 'NAO';
 export type Funil = string;
 
@@ -85,6 +87,7 @@ export const AGENDADOR_OPTIONS = [
   { value: 'XAVIER' as Agendador, label: 'Xavier' },
   { value: 'JOAO_VITOR' as Agendador, label: 'João Vitor' },
   { value: 'THIAGO_HENRIQUE' as Agendador, label: 'Thiago Henrique' },
+  { value: 'CARLOS_ANDRE' as Agendador, label: TEAM_USERS.CARLOS_ANDRE.name },
   { value: 'CAETANO' as Agendador, label: 'Bruno' },
 ];
 
@@ -96,6 +99,7 @@ export const OFFICIAL_SDR_OPTIONS = [
   { value: 'XAVIER' as Agendador, label: 'Xavier' },
   { value: 'JOAO_VITOR' as Agendador, label: 'João Vitor' },
   { value: 'THIAGO_HENRIQUE' as Agendador, label: 'Thiago Henrique' },
+  { value: 'CARLOS_ANDRE' as Agendador, label: TEAM_USERS.CARLOS_ANDRE.name },
 ];
 
 export const OFFICIAL_SDR_VALUES = OFFICIAL_SDR_OPTIONS.map((option) => option.value);

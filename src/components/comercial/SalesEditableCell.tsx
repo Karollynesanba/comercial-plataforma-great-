@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import {
@@ -115,7 +116,7 @@ export function SalesEditableCell({
           </SelectValue>
         </SelectTrigger>
         <SelectContent className="bg-popover">
-          {options.map(opt => (
+          {options.filter(opt => field !== 'vendedor' || isActiveForCommercialActivities(opt.value)).map(opt => (
             <SelectItem key={opt.value} value={opt.value}>
               {opt.label}
             </SelectItem>

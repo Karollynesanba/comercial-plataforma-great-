@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -202,7 +203,7 @@ export function NegotiationDetailsDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="bg-popover">
-                      {VENDEDOR_OPTIONS.map((opt) => (
+                      {commercialActivityOptions(VENDEDOR_OPTIONS).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                       ))}
                     </SelectContent>

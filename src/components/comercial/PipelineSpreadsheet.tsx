@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useState, useMemo, useCallback } from 'react';
 import {
   Table,
@@ -196,7 +197,7 @@ export function PipelineSpreadsheet({
   } = useCommercial();
   
   const { data: sdrProfiles, isLoading: sdrLoading, isError: sdrError, refetch: refetchSdrs } = useCrmSdrProfiles();
-  const sdrOptions = useMemo(() => buildCrmSdrOptions(sdrProfiles || [], OFFICIAL_SDR_OPTIONS), [sdrProfiles]);
+  const sdrOptions = useMemo(() => buildCrmSdrOptions(sdrProfiles || [], commercialActivityOptions(OFFICIAL_SDR_OPTIONS)), [sdrProfiles]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('dataEntrada');
@@ -795,7 +796,7 @@ export function PipelineSpreadsheet({
                             </Badge>
                           </SelectTrigger>
                           <SelectContent className="bg-popover">
-                            {VENDEDOR_OPTIONS.map(opt => (
+                            {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', VENDEDOR_COLORS[opt.value])}>
                                   {opt.label}
@@ -977,7 +978,7 @@ export function PipelineSpreadsheet({
                             )}
                           </SelectTrigger>
                           <SelectContent className="bg-popover">
-                            {AGENDADOR_OPTIONS.map(opt => (
+                            {commercialActivityOptions(AGENDADOR_OPTIONS).map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', AGENDADOR_COLORS[opt.value])}>
                                   {opt.label}

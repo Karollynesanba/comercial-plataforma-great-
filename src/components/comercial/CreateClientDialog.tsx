@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -67,7 +68,7 @@ const formSchema = z.object({
     required_error: 'Faturamento e obrigatorio',
   }),
   podeInvestir: z.enum(['SIM', 'NAO'] as const).optional(),
-  agendadoPor: z.enum(['MIGUEL', 'PEDRO_H', 'PEDRO_JUAN', 'HEBERT', 'ALAN', 'RAUL', 'CLERISTON', 'CLED', 'CAETANO', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE'] as const, {
+  agendadoPor: z.enum(['MIGUEL', 'PEDRO_H', 'PEDRO_JUAN', 'HEBERT', 'ALAN', 'RAUL', 'CLERISTON', 'CLED', 'CAETANO', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'] as const, {
     required_error: 'Informe quem agendou',
   }),
   formulario: z.enum(['S1', 'S2'] as const, {
@@ -472,7 +473,7 @@ export function CreateClientDialog({ open, onOpenChange }: CreateClientDialogPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="bg-popover">
-                      {AGENDADOR_OPTIONS.map((opt) => (
+                      {commercialActivityOptions(AGENDADOR_OPTIONS).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
                           {opt.label}
                         </SelectItem>

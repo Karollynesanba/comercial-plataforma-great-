@@ -12,6 +12,7 @@ export function useCrmSdrProfiles() {
         .from('profiles')
         .select('id, full_name, email')
         .eq('commercial_role', 'SDR')
+        .eq('is_active', true)
         .order('id')
         .range(from, to));
       return data;

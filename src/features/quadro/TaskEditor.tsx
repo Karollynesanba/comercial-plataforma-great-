@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { MemberAvatar } from './MemberAvatar';
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { ChecklistAdd, DescriptionField } from './TaskFields';
 import { cn } from '@/lib/utils';
 import { AttachmentViewer } from './AttachmentViewer';
@@ -64,7 +65,8 @@ export function TaskEditor({
   const sectors = board.tabs.filter(tab => tab.id !== 'onb');
   const categories = sectors.find(tab => tab.id === draft.setor)?.cats ?? [];
   const selected = responsible(draft);
-  const people = [...new Set([...members.map(member => member.email), ...selected])];
+  const assignable = members.map(member => member.email).filter(isActiveForCommercialActivities);
+  const people = [...new Set([...assignable, ...selected])];
   const checklist = draft.checklist ?? [];
   const comments = draft.comments ?? [];
   const attachments = draft.anexos ?? [];
@@ -277,6 +279,7 @@ export function TaskEditor({
             <p className="mb-1.5 text-sm font-medium">{isLead ? 'Closer / responsáveis' : 'Responsáveis'}</p>
             <div className="flex flex-wrap gap-2">{people.map(email => <Button key={email} size="sm"
               variant={selected.includes(email) ? 'default' : 'outline'} aria-pressed={selected.includes(email)}
+              disabled={!isActiveForCommercialActivities(email)}
               title={[email, members.find(member => member.email === email)?.commercial_role].filter(Boolean).join(' · ')}
               onClick={() => patch({ resps: selected.includes(email) ? selected.filter(item => item !== email) : [...selected, email] })}>
               <MemberAvatar name={names(email)} photo={members.find(member => member.email === email)?.foto} />
@@ -323,7 +326,8 @@ export function TaskEditor({
                   {item.resp && <MemberAvatar name={names(item.resp)} photo={members.find(member => member.email === item.resp)?.foto} />}
                   <Choice label={'Responsável pelo item ' + item.t} placeholder="Responsável" value={item.resp ?? ''}
                     className="h-8 max-w-[10rem] px-2 text-xs"
-                    options={[...new Set([...people, ...(item.resp ? [item.resp] : [])])].map(email => ({ id: email, name: names(email) }))}
+                    options={[...new Set([...people.filter(isActiveForCommercialActivities), ...(item.resp ? [item.resp] : [])])]
+                      .map(email => ({ id: email, name: names(email), disabled: !isActiveForCommercialActivities(email) }))}
                     onChange={resp => patch({ checklist: checklist.map((entry, key) => key === index
                       ? { ...entry, resp: resp || undefined } : entry) })} />
                   <Button variant="ghost" size="sm" aria-label={'Remover item ' + item.t}

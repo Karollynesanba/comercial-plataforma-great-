@@ -3,8 +3,10 @@ export interface UserMapping {
   name: string;
   email: string;
   role: 'ADMIN' | 'COORDENADOR_COMERCIAL' | 'CLOSER' | 'SDR';
+  activeForActivities?: boolean;
+  requiresSupabaseAuth?: boolean;
   vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
-  agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE';
+  agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE';
 }
 
 export const COMMERCIAL_LOGIN_PASSWORD = 'Great2026!';
@@ -60,12 +62,14 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     role: 'SDR',
   },
   XAVIER: {
+    activeForActivities: false,
     name: 'Xavier',
     email: 'ph283a@gmail.com',
     agendadorKey: 'XAVIER',
     role: 'SDR',
   },
   JOAO_VICTOR: {
+    activeForActivities: false,
     name: 'João Vitor',
     email: 'joaovitordasilvacintra@gmail.com',
     agendadorKey: 'JOAO_VITOR',
@@ -77,6 +81,13 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     agendadorKey: 'THIAGO_HENRIQUE',
     role: 'SDR',
   },
+  CARLOS_ANDRE: {
+    name: 'Carlos André',
+    email: 'cl.andrade99@gmail.com',
+    agendadorKey: 'CARLOS_ANDRE',
+    role: 'SDR',
+    requiresSupabaseAuth: true,
+  },
   PEDRO_JUAN: {
     name: 'Pedro Juan',
     email: 'pedroojuann1@gmail.com',
@@ -84,6 +95,7 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     vendedorKey: 'PEDRO_JUAN',
   },
   BRUNO: {
+    activeForActivities: false,
     name: 'Bruno',
     email: 'brunogomrdtjf@gmail.com',
     role: 'CLOSER',
@@ -96,6 +108,18 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     vendedorKey: 'CLED',
   },
 };
+
+export function isActiveForCommercialActivities(reference: string): boolean {
+  const normalized = reference.trim().toUpperCase();
+  return !Object.values(TEAM_USERS).some(user =>
+    user.activeForActivities === false &&
+    [user.email.toUpperCase(), user.agendadorKey, user.vendedorKey].includes(normalized)
+  );
+}
+
+export function commercialActivityOptions<T extends { value: string }>(options: readonly T[]): T[] {
+  return options.filter(({ value }) => isActiveForCommercialActivities(value));
+}
 
 // Get user mapping by email
 export function getUserByEmail(email: string): UserMapping | undefined {
@@ -118,7 +142,7 @@ export function getUserByVendedorKey(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDR
 }
 
 // Get user mapping by agendador key
-export function getUserByAgendadorKey(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE'): UserMapping | undefined {
+export function getUserByAgendadorKey(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE'): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(u => u.agendadorKey === key);
 }
 
@@ -172,7 +196,7 @@ export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PE
 }
 
 // Get display name for agendador key
-export function getAgendadorDisplayName(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE'): string {
+export function getAgendadorDisplayName(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE'): string {
   const user = getUserByAgendadorKey(key);
   return user?.name || key;
 }

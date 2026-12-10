@@ -10,14 +10,14 @@ import { cn } from '@/lib/utils';
 export const selectClass = 'h-10 min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 export function Choice({ options, value, onChange, label, placeholder, className }: {
-  options: (string | { id: string; name: string })[];
+  options: (string | { id: string; name: string; disabled?: boolean })[];
   value: string; onChange: (value: string) => void; label: string; placeholder?: string; className?: string;
 }) {
   return <select aria-label={label} className={cn(selectClass, className)} value={value} onChange={event => onChange(event.target.value)}>
     {placeholder && <option value="">{placeholder}</option>}
     {options.map(option => typeof option === 'string'
       ? <option key={option} value={option}>{option}</option>
-      : <option key={option.id} value={option.id}>{option.name}</option>)}
+      : <option key={option.id} value={option.id} disabled={option.disabled}>{option.name}</option>)}
   </select>;
 }
 

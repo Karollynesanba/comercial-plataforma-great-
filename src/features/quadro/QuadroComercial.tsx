@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
+import { isActiveForCommercialActivities, TEAM_USERS } from '@/lib/userMapping';
 import { BoardSettings, TeamSettings } from './BoardSettings';
 import { ORIGENS, PACOTES, PRIOS } from './constants';
 import { CardContents, KanbanColumn } from './Kanban';
@@ -63,8 +64,16 @@ export default function QuadroComercial() {
   const profileEmails = new Set(data.profiles.map(profile => profile.email));
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const people = [...data.profiles, ...externalTeam];
+  const carlos = TEAM_USERS.CARLOS_ANDRE;
+  const activityTeam = [carlos, ...Object.values(TEAM_USERS).filter(member => member.activeForActivities === false)];
+  for (const member of activityTeam) {
+    if (!people.some(person => person.email === member.email)) {
+      people.push({ email: member.email, name: member.name, commercial_role: member.role });
+    }
+  }
   const members = (me.email && !people.some(member => member.email === me.email) ? [...people, me] : people)
     .map(member => ({ ...member, foto: data.photos[member.email] }));
+  const assignableMembers = members.filter(member => isActiveForCommercialActivities(member.email));
   const day = dateKey(now);
   const canEdit = !!userId && ready;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
@@ -200,7 +209,7 @@ export default function QuadroComercial() {
                   value={filters.query} onChange={event => filter('query', event.target.value)} />
               </div>
               <Choice label="Filtrar por responsável" placeholder="Todos os responsáveis"
-                options={[{ id: '__none', name: 'Sem responsável' }, ...members.map(member => ({ id: member.email, name: member.name }))]}
+                options={[{ id: '__none', name: 'Sem responsável' }, ...assignableMembers.map(member => ({ id: member.email, name: member.name }))]}
                 value={filters.member} onChange={value => filter('member', value)} />
               <Choice label="Filtrar por prioridade" placeholder="Todas as prioridades"
                 options={PRIOS.map(item => ({ id: item.id, name: item.label }))} value={filters.priority} onChange={value => filter('priority', value)} />
@@ -259,7 +268,7 @@ export default function QuadroComercial() {
       </Tabs>
     </div>
     {canEdit && settings && <BoardSettings board={board} tasks={tasks} onClose={() => setSettings(false)} onSave={data.updateBoard} />}
-    {canEdit && teamOpen && <TeamSettings members={members} externalTeam={externalTeam} tasks={tasks} onSave={data.updateTeam} onPhoto={data.updatePhoto} onClose={() => setTeamOpen(false)} />}
+    {canEdit && teamOpen && <TeamSettings members={assignableMembers} externalTeam={externalTeam} tasks={tasks} onSave={data.updateTeam} onPhoto={data.updatePhoto} onClose={() => setTeamOpen(false)} />}
     {canEdit && draft && <TaskEditor key={draft.id} initial={draft} series={tasks.find(task => task.id === draft.serieId)}
       fresh={!!edit?.newTask} board={board} members={members} me={me} error={data.error}
       onClose={() => setEdit(undefined)} persist={persist} erase={data.erase} report={data.report} removeUnused={data.removeUnused}

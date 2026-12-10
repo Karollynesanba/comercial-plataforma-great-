@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState } from 'react';
 import {
   Dialog,
@@ -95,7 +96,7 @@ export function LostReasonDialog({
                 <SelectValue placeholder="Selecione o vendedor" />
               </SelectTrigger>
               <SelectContent>
-                {VENDEDORES.map((v) => (
+                {VENDEDORES.filter(v => isActiveForCommercialActivities(v.value)).map((v) => (
                   <SelectItem key={v.value} value={v.value}>
                     {v.label}
                   </SelectItem>

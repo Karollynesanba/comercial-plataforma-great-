@@ -80,6 +80,9 @@ const AGENDADOR_BY_VALUE: Record<string, string | undefined> = {
   THIAGO_HENRIQUE: 'THIAGO_HENRIQUE',
   'THIAGO HENRIQUE': 'THIAGO_HENRIQUE',
   'Thiago Henrique': 'THIAGO_HENRIQUE',
+  CARLOS_ANDRE: 'CARLOS_ANDRE',
+  'CARLOS ANDRÉ': 'CARLOS_ANDRE',
+  'Carlos André': 'CARLOS_ANDRE',
   CLED: 'CLED',
   CAETANO: 'CAETANO',
 };

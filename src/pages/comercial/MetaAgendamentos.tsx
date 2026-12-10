@@ -25,6 +25,7 @@ CLERISTON: 'Cleriston',
 XAVIER: 'Xavier',
 JOAO_VITOR: 'João Vitor',
 THIAGO_HENRIQUE: 'Thiago Henrique',
+CARLOS_ANDRE: 'Carlos André',
 };
 
 function normalizeLeadKey(lead: any) {

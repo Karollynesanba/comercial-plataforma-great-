@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { DEFAULT_BOARD, FINAL_IDS, ONB_CK, PRIOS } from './constants';
 
 export type Column = { id: string; name: string };
@@ -162,7 +163,7 @@ export function newCard(board: Board, sector: string, by: Member, status?: strin
     cat: board.tabs.find(tab => tab.id === sector)?.cats[0] ?? 'Outros',
     status: status && columns.some(column => column.id === status) && !closed(status) ? status : columns[0].id,
     prio: 'media',
-    resps: isLead && by.email ? [by.email] : [],
+    resps: isLead && by.email && isActiveForCommercialActivities(by.email) ? [by.email] : [],
     createdAt: time.toISOString(),
     createdBy: by.name,
     ...(isLead && {
@@ -183,6 +184,19 @@ export function statusPatch(task: Task, status: string): Partial<Task> {
   };
 }
 
+function newCardResponsibilities(task: Task) {
+  const resps = responsible(task).filter(isActiveForCommercialActivities);
+  return {
+    resps,
+    resp: resps[0],
+    checklist: task.checklist?.map(item => ({
+      ...item,
+      done: false,
+      resp: item.resp && isActiveForCommercialActivities(item.resp) ? item.resp : undefined,
+    })),
+  };
+}
+
 export function copyCard(task: Task, board: Board, by: string, suffix = ' (cópia)'): Task {
   const now = new Date().toISOString();
   return {
@@ -191,7 +205,7 @@ export function copyCard(task: Task, board: Board, by: string, suffix = ' (cópi
     title: task.title + suffix,
     ordem: undefined,
     status: lead(task) || closed(task.status) ? board[columnsKey(task.setor)][0].id : task.status,
-    checklist: task.checklist?.map(item => ({ ...item, done: false })),
+    ...newCardResponsibilities(task),
     comments: [],
     createdBy: by,
     createdAt: now,
@@ -233,7 +247,7 @@ export function recurrence(tasks: Task[], board: Board, day: string) {
         doneAt: undefined,
         autoHoje: undefined,
         visivelEm: undefined,
-        checklist: model.checklist?.map(item => ({ ...item, done: false })),
+        ...newCardResponsibilities(model),
         comments: [],
         createdAt: new Date().toISOString(),
         createdBy: 'Repetição automática',

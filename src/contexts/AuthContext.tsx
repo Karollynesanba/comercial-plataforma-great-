@@ -39,7 +39,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const isBrowser = typeof window !== 'undefined';
 const isLocalhost = isBrowser && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
 
-const INITIAL_USERS: (User & { password: string })[] = Object.values(TEAM_USERS).map((entry) => ({
+const INITIAL_USERS: (User & { password: string })[] = Object.values(TEAM_USERS).filter(entry => !entry.requiresSupabaseAuth).map((entry) => ({
   id: entry.email,
   name: entry.name,
   email: entry.email,
@@ -450,14 +450,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const login = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const mappedUser = getUserByEmail(normalizedEmail);
     setIsLoading(true);
     try {
-      const normalizedEmail = email.trim().toLowerCase();
-      const mappedUser = getUserByEmail(normalizedEmail);
       const localPasswordOk = password === COMMERCIAL_LOGIN_PASSWORD;
       const localEmailOk = COMMERCIAL_LOGIN_EMAILS.some(allowedEmail => allowedEmail.toLowerCase() === normalizedEmail);
       const localEmailMatch = mappedUser || localEmailOk;
-      const canUseLocalAuth = localEmailMatch && localPasswordOk;
+      const canUseLocalAuth = localEmailMatch && localPasswordOk && !mappedUser?.requiresSupabaseAuth;
 
       console.info('[auth] login attempt', {
         email: normalizedEmail,
@@ -548,7 +548,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const message = error instanceof Error ? error.message : String(error ?? 'Erro inesperado ao fazer login.');
       const passwordOk = password === COMMERCIAL_LOGIN_PASSWORD;
 
-      if (isLocalhost && passwordOk) {
+      if (isLocalhost && passwordOk && !mappedUser?.requiresSupabaseAuth) {
         const fallbackUser: User = {
           id: email.trim().toLowerCase() || 'local-user',
           email: email.trim().toLowerCase(),
