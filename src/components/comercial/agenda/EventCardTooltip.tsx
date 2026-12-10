@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useState, useRef, useEffect, ReactNode, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AgendaEvent, EVENT_COLORS } from '@/hooks/useAgendaData';
@@ -166,9 +167,9 @@ export function EventCardTooltip({ event, children, className }: EventCardToolti
 
   const colorLabel = EVENT_COLORS.find(c => c.value === event.color)?.label || 'Sem status';
   const scheduledByLabel = event.scheduled_by
-    ? AGENDADOR_OPTIONS.find((option) => option.value === event.scheduled_by)?.label || event.scheduled_by
+    ? visibleCommercialName(AGENDADOR_OPTIONS.find((option) => option.value === event.scheduled_by)?.label || event.scheduled_by, event.scheduled_by)
     : pipelineClient?.agendadoPor
-      ? AGENDADOR_OPTIONS.find((option) => option.value === pipelineClient.agendadoPor)?.label || pipelineClient.agendadoPor
+      ? visibleCommercialName(AGENDADOR_OPTIONS.find((option) => option.value === pipelineClient.agendadoPor)?.label || pipelineClient.agendadoPor, pipelineClient.agendadoPor)
       : null;
   const scheduledViaLabel = formatAgendadoViaLabel(agendamentoLead?.agendado_via || pipelineClient?.agendadoVia);
   const endTime = format(

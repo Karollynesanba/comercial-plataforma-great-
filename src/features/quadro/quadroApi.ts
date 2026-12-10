@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Attachment, Board, Member, Task } from './model';
@@ -66,7 +67,7 @@ export async function loadMembers(): Promise<Member[]> {
   const { data, error } = await supabase.from('profiles').select('id,full_name,email,commercial_role')
     .eq('is_active', true).order('full_name');
   if (error) throw error;
-  return data.filter(profile => profile.email).map(profile => ({
+  return data.filter(profile => profile.email && visibleCommercialName(profile.full_name || profile.email, profile.email)).map(profile => ({
     id: profile.id, email: profile.email.trim().toLowerCase(), name: profile.full_name || profile.email, commercial_role: profile.commercial_role,
   }));
 }

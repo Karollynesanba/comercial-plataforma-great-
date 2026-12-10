@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -561,7 +562,7 @@ export default function ComercialDashboards() {
     }
 
     // Analisar vendedores
-    const sellerData = Object.entries(currentMonthData.bySeller)
+    const sellerData = Object.entries(currentMonthData.bySeller).filter(([name]) => isActiveForCommercialActivities(name))
       .map(([name, data]) => ({ name, ...data }))
       .sort((a, b) => b.value - a.value);
 
@@ -680,7 +681,7 @@ export default function ComercialDashboards() {
     ? creativePerformanceData.slice(0, 6)
     : creativePerformanceData.filter((item) => item.name === selectedCreative);
 
-  const sellerBarData = Object.entries(currentMonthData.bySeller)
+  const sellerBarData = Object.entries(currentMonthData.bySeller).filter(([name]) => isActiveForCommercialActivities(name))
     .map(([name, data]) => ({
       name: name.split(' ')[0],
       value: data.value,

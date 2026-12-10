@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -251,7 +252,7 @@ export function AppSidebar() {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white truncate">{user.name}</p>
+              <p className="text-sm font-semibold text-white truncate">{visibleCommercialName(user.name, user.email)}</p>
               <p className="text-xs text-white/50 truncate">Setor comercial</p>
             </div>
           </div>

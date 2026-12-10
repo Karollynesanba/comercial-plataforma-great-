@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useState, useMemo } from 'react';
 import {
   Table,
@@ -458,12 +459,12 @@ export function PipelineTableView({
                       </TableCell>
                       <TableCell>
                         <span className="text-sm">
-                          {getClientSdr(client)}
+                          {visibleCommercialName(getClientSdr(client))}
                         </span>
                       </TableCell>
                       <TableCell>
                         <span className="text-sm">
-                          {getClientCloser(client)}
+                          {visibleCommercialName(getClientCloser(client))}
                         </span>
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">

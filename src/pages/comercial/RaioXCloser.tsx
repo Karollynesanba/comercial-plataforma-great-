@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -115,6 +116,7 @@ type CloserCallMetrics = CloserSheetMetrics & {
 };
 
 const CLOSERS_FROM_CALLS_SHEET: CloserName[] = ['CLED', 'PEDRO H', 'HERBERT', 'CAETANO', 'PEDRO J'];
+const visibleClosers = CLOSERS_FROM_CALLS_SHEET.filter(isActiveForCommercialActivities);
 
 const emptyCloserDraft = (): CloserDailyDraft => ({
   agendada: '0',
@@ -150,7 +152,7 @@ export default function RaioXCloser() {
   }, [closerDailyLogs, filter]);
   const weekGroups = useMemo(() => groupDatesByWeek(visibleDates), [visibleDates]);
 
-  const pipelineStats = useMemo(
+  const allPipelineStats = useMemo(
     () => buildCloserPipelineStats(pipelineClients, filter),
     [pipelineClients, filter]
   );
@@ -184,7 +186,7 @@ export default function RaioXCloser() {
     CLOSERS_FROM_CALLS_SHEET.reduce((acc, closer) => addCloserMetrics(acc, getCloserTotals(dates, closer)), emptyCloserMetrics());
   const editableGrandTotals = useMemo(() => getCombinedCloserTotals(visibleDates), [drafts, visibleDates]);
   const closerCallStats = useMemo(
-    () => CLOSERS_FROM_CALLS_SHEET.map((closer) => buildCloserCallMetrics(closer, getCloserTotals(visibleDates, closer))),
+    () => visibleClosers.map((closer) => buildCloserCallMetrics(closer, getCloserTotals(visibleDates, closer))),
     [drafts, visibleDates]
   );
   const closerPerformanceRanking = useMemo(
@@ -222,16 +224,17 @@ export default function RaioXCloser() {
 
   const saveAllVisibleRows = () => {
     visibleDates.forEach((date) => {
-      CLOSERS_FROM_CALLS_SHEET.forEach((closer) => saveCloserLog(date, closer));
+      visibleClosers.forEach((closer) => saveCloserLog(date, closer));
     });
   };
 
+  const pipelineStats = useMemo(() => allPipelineStats.filter(item => isActiveForCommercialActivities(item.vendedor)), [allPipelineStats]);
   const totals = useMemo(() => {
-    const leads = pipelineStats.reduce((sum, item) => sum + item.totalLeads, 0);
-    const revenueDeals = pipelineStats.reduce((sum, item) => sum + item.revenueDeals, 0);
-    const closedContracts = pipelineStats.reduce((sum, item) => sum + item.closedContracts, 0);
-    const revenue = pipelineStats.reduce((sum, item) => sum + item.revenueValue, 0);
-    const commission = pipelineStats.reduce((sum, item) => sum + item.commission, 0);
+    const leads = allPipelineStats.reduce((sum, item) => sum + item.totalLeads, 0);
+    const revenueDeals = allPipelineStats.reduce((sum, item) => sum + item.revenueDeals, 0);
+    const closedContracts = allPipelineStats.reduce((sum, item) => sum + item.closedContracts, 0);
+    const revenue = allPipelineStats.reduce((sum, item) => sum + item.revenueValue, 0);
+    const commission = allPipelineStats.reduce((sum, item) => sum + item.commission, 0);
 
     return {
       leads,
@@ -242,14 +245,14 @@ export default function RaioXCloser() {
       averageTicket: revenueDeals > 0 ? revenue / revenueDeals : 0,
       conversionRate: leads > 0 ? revenueDeals / leads : 0,
     };
-  }, [pipelineStats]);
+  }, [allPipelineStats]);
 
   const radarData = useMemo(() => {
-    const maxLeads = Math.max(...pipelineStats.map((item) => item.totalLeads), 1);
-    const maxDeals = Math.max(...pipelineStats.map((item) => item.revenueDeals), 1);
-    const maxRevenue = Math.max(...pipelineStats.map((item) => item.revenueValue), 1);
-    const maxTicket = Math.max(...pipelineStats.map((item) => item.averageTicket), 1);
-    const maxConversion = Math.max(...pipelineStats.map((item) => item.conversionRate), 1);
+    const maxLeads = Math.max(...allPipelineStats.map((item) => item.totalLeads), 1);
+    const maxDeals = Math.max(...allPipelineStats.map((item) => item.revenueDeals), 1);
+    const maxRevenue = Math.max(...allPipelineStats.map((item) => item.revenueValue), 1);
+    const maxTicket = Math.max(...allPipelineStats.map((item) => item.averageTicket), 1);
+    const maxConversion = Math.max(...allPipelineStats.map((item) => item.conversionRate), 1);
 
     return [
       { metric: 'Leads', ...Object.fromEntries(pipelineStats.map((item) => [item.name, (item.totalLeads / maxLeads) * 100])) },
@@ -258,7 +261,7 @@ export default function RaioXCloser() {
       { metric: 'Ticket', ...Object.fromEntries(pipelineStats.map((item) => [item.name, (item.averageTicket / maxTicket) * 100])) },
       { metric: 'Conversao', ...Object.fromEntries(pipelineStats.map((item) => [item.name, (item.conversionRate / maxConversion) * 100])) },
     ];
-  }, [pipelineStats]);
+  }, [allPipelineStats, pipelineStats]);
 
   const comparisonBarData = useMemo(
     () => pipelineStats.map((item) => ({
@@ -331,7 +334,7 @@ export default function RaioXCloser() {
                   <TableHeader>
                     <TableRow className="bg-slate-950 text-white hover:bg-slate-950">
                       <TableHead className="sticky left-0 z-20 w-[92px] bg-slate-950 text-white">Período</TableHead>
-                      {CLOSERS_FROM_CALLS_SHEET.map((closer) => (
+                      {visibleClosers.map((closer) => (
                         <TableHead key={closer} className="border-l-2 border-red-600 text-center text-white" colSpan={12}>
                           {CLOSER_LABELS[closer]}
                         </TableHead>
@@ -340,7 +343,7 @@ export default function RaioXCloser() {
                     </TableRow>
                     <TableRow className="bg-red-600 text-white hover:bg-red-600">
                       <TableHead className="sticky left-0 z-20 bg-red-600 text-white">Dia</TableHead>
-                      {CLOSERS_FROM_CALLS_SHEET.map((closer) => <CloserMetricHeader key={closer} />)}
+                      {visibleClosers.map((closer) => <CloserMetricHeader key={closer} />)}
                       <CloserMetricHeader />
                     </TableRow>
                   </TableHeader>
@@ -352,7 +355,7 @@ export default function RaioXCloser() {
                         {week.dates.map((date) => (
                           <TableRow key={date}>
                             <TableCell className="sticky left-0 z-10 bg-background font-semibold">{formatDateBR(date)}</TableCell>
-                            {CLOSERS_FROM_CALLS_SHEET.map((closer) => (
+                            {visibleClosers.map((closer) => (
                               <EditableCloserBlock
                                 key={`${date}:${closer}`}
                                 draft={drafts[`${date}:${closer}`] || emptyCloserDraft()}
@@ -459,7 +462,7 @@ export default function RaioXCloser() {
                   <YAxis tick={{ fill: '#94a3b8', fontWeight: 600 }} />
                   <Tooltip />
                   <Legend />
-                  {CLOSERS_FROM_CALLS_SHEET.map((closer, index) => (
+                  {visibleClosers.map((closer, index) => (
                     <Line
                       key={closer}
                       type="monotone"
@@ -999,8 +1002,8 @@ function CloserAggregatedRow({
       <TableCell className={cn('sticky left-0 z-10 text-white', strong ? 'bg-red-700' : 'bg-red-600')}>
         {label}
       </TableCell>
-      {totalsByCloser.map((metrics, index) => (
-        <ReadonlyCloserBlock key={CLOSERS_FROM_CALLS_SHEET[index]} metrics={metrics} />
+      {visibleClosers.map((closer) => (
+        <ReadonlyCloserBlock key={closer} metrics={totalsByCloser[CLOSERS_FROM_CALLS_SHEET.indexOf(closer)]} />
       ))}
       <ReadonlyCloserBlock metrics={total} />
     </TableRow>

@@ -3,7 +3,6 @@ export interface UserMapping {
   name: string;
   email: string;
   role: 'ADMIN' | 'COORDENADOR_COMERCIAL' | 'CLOSER' | 'SDR';
-  activeForActivities?: boolean;
   requiresSupabaseAuth?: boolean;
   vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
   agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE';
@@ -62,14 +61,12 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     role: 'SDR',
   },
   XAVIER: {
-    activeForActivities: false,
     name: 'Xavier',
     email: 'ph283a@gmail.com',
     agendadorKey: 'XAVIER',
     role: 'SDR',
   },
   JOAO_VICTOR: {
-    activeForActivities: false,
     name: 'João Vitor',
     email: 'joaovitordasilvacintra@gmail.com',
     agendadorKey: 'JOAO_VITOR',
@@ -95,7 +92,6 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     vendedorKey: 'PEDRO_JUAN',
   },
   BRUNO: {
-    activeForActivities: false,
     name: 'Bruno',
     email: 'brunogomrdtjf@gmail.com',
     role: 'CLOSER',
@@ -109,12 +105,28 @@ export const TEAM_USERS: Record<string, UserMapping> = {
   },
 };
 
-export function isActiveForCommercialActivities(reference: string): boolean {
-  const normalized = reference.trim().toUpperCase();
-  return !Object.values(TEAM_USERS).some(user =>
-    user.activeForActivities === false &&
-    [user.email.toUpperCase(), user.agendadorKey, user.vendedorKey].includes(normalized)
-  );
+export const HIDDEN_COMMERCIAL_USERS = {
+  XAVIER: TEAM_USERS.XAVIER,
+  JOAO_VITOR: TEAM_USERS.JOAO_VICTOR,
+  CAETANO: TEAM_USERS.BRUNO,
+} as const;
+
+const normalizeCommercialReference = (value: string) =>
+  value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[\s_]+/g, ' ');
+
+const hiddenCommercialReferences = new Set([
+  ...Object.entries(HIDDEN_COMMERCIAL_USERS).flatMap(([key, user]) => [key, user.name, user.email]),
+  'Pedro Xavier',
+  'João Victor',
+].map(normalizeCommercialReference));
+
+export function isActiveForCommercialActivities(reference?: string | null): boolean {
+  return !reference || !hiddenCommercialReferences.has(normalizeCommercialReference(reference));
+}
+
+export function visibleCommercialName(name?: string | null, reference = name): string {
+  if (!name || !isActiveForCommercialActivities(reference) || !isActiveForCommercialActivities(name)) return '';
+  return name === TEAM_USERS.CARLOS_ANDRE.agendadorKey ? TEAM_USERS.CARLOS_ANDRE.name : name;
 }
 
 export function commercialActivityOptions<T extends { value: string }>(options: readonly T[]): T[] {

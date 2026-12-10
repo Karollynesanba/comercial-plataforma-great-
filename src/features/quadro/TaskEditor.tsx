@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { MemberAvatar } from './MemberAvatar';
-import { isActiveForCommercialActivities } from '@/lib/userMapping';
+import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
 import { ChecklistAdd, DescriptionField } from './TaskFields';
 import { cn } from '@/lib/utils';
 import { AttachmentViewer } from './AttachmentViewer';
@@ -61,12 +61,13 @@ export function TaskEditor({
   const fileId = useId();
   const isLead = lead(draft);
   const cols = board[columnsKey(draft.setor)];
-  const names = (email: string) => members.find(member => member.email === email)?.name || email;
+  const names = (email: string) => visibleCommercialName(members.find(member => member.email === email)?.name || email, email);
   const sectors = board.tabs.filter(tab => tab.id !== 'onb');
   const categories = sectors.find(tab => tab.id === draft.setor)?.cats ?? [];
   const selected = responsible(draft);
-  const assignable = members.map(member => member.email).filter(isActiveForCommercialActivities);
-  const people = [...new Set([...assignable, ...selected])];
+  const assignable = members.map(member => member.email).filter(email => Boolean(names(email)));
+  const visibleSelected = selected.filter(email => Boolean(names(email)));
+  const people = [...new Set([...assignable, ...visibleSelected])];
   const checklist = draft.checklist ?? [];
   const comments = draft.comments ?? [];
   const attachments = draft.anexos ?? [];
@@ -170,7 +171,7 @@ export function TaskEditor({
 
   async function copyNotice() {
     const task = last.current;
-    const first = selected.length === 1 ? names(selected[0]).split(' ')[0] : 'pessoal';
+    const first = selected.length === 1 ? names(selected[0]).split(' ')[0] || 'pessoal' : 'pessoal';
     const status = cols.find(column => column.id === task.status)?.name;
     const sector = board.tabs.find(tab => tab.id === task.setor)?.name;
     const priority = PRIOS.find(item => item.id === task.prio)?.label ?? 'Média';
@@ -287,8 +288,8 @@ export function TaskEditor({
             </Button>)}</div>
             {!people.length && <p className="text-sm text-muted-foreground">Nenhum responsável disponível.</p>}
           </div>
-          {selected.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-2 text-sm sm:col-span-2">
-            <span>{selected.length === 1 ? 'Responsável: ' : 'Responsáveis: '}<strong>{selected.map(names).join(', ')}</strong></span>
+          {visibleSelected.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-2 text-sm sm:col-span-2">
+            <span>{visibleSelected.length === 1 ? 'Responsável: ' : 'Responsáveis: '}<strong>{visibleSelected.map(names).join(', ')}</strong></span>
             <Button variant="outline" size="sm" onClick={() => void copyNotice()}><Clipboard className="mr-2 h-4 w-4" />Copiar aviso</Button>
           </div>}
           {isLead ? <>
@@ -323,10 +324,10 @@ export function TaskEditor({
                       checklist: checklist.map((entry, key) => key === index ? { ...entry, done: checked === true } : entry),
                     })} />{item.t}
                   </label>
-                  {item.resp && <MemberAvatar name={names(item.resp)} photo={members.find(member => member.email === item.resp)?.foto} />}
+                  {item.resp && names(item.resp) && <MemberAvatar name={names(item.resp)} photo={members.find(member => member.email === item.resp)?.foto} />}
                   <Choice label={'Responsável pelo item ' + item.t} placeholder="Responsável" value={item.resp ?? ''}
                     className="h-8 max-w-[10rem] px-2 text-xs"
-                    options={[...new Set([...people.filter(isActiveForCommercialActivities), ...(item.resp ? [item.resp] : [])])]
+                    options={[...new Set([...people.filter(isActiveForCommercialActivities), ...(item.resp && names(item.resp) ? [item.resp] : [])])]
                       .map(email => ({ id: email, name: names(email), disabled: !isActiveForCommercialActivities(email) }))}
                     onChange={resp => patch({ checklist: checklist.map((entry, key) => key === index
                       ? { ...entry, resp: resp || undefined } : entry) })} />
@@ -360,7 +361,7 @@ export function TaskEditor({
               <button type="button" onClick={() => setViewer(file)} className="break-all text-left text-sm font-semibold hover:underline">{file.name}</button>
               <p className="text-xs text-muted-foreground">
                 {[file.size && (file.size >= 1048576 ? (file.size / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB'),
-                  file.by, file.at && new Date(file.at).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ')}
+                  visibleCommercialName(file.by), file.at && new Date(file.at).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ')}
               </p>
             </div>
             <Button size="sm" variant="outline" onClick={() => setViewer(file)}>Abrir</Button>
@@ -379,7 +380,7 @@ export function TaskEditor({
             onAdd={text => patch({ comments: [...comments, { text, by: me.name, at: new Date().toISOString() }] })} />
           {!comments.length && <p className="text-sm text-muted-foreground">Nenhum comentário.</p>}
           {comments.slice().reverse().map((comment, index) => <div key={index} className="border-l-2 pl-3 text-sm">
-            <p className="text-xs text-muted-foreground"><strong>{comment.by}</strong> · {new Date(comment.at).toLocaleString('pt-BR')}</p>
+            <p className="text-xs text-muted-foreground"><strong>{visibleCommercialName(comment.by)}</strong> · {new Date(comment.at).toLocaleString('pt-BR')}</p>
             <p className="whitespace-pre-wrap break-words">{comment.text}</p>
           </div>)}
         </section>

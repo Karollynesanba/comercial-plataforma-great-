@@ -1,3 +1,4 @@
+import { commercialActivityOptions, isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -176,7 +177,7 @@ export default function RankingPage() {
   }, [pipelineClients, selectedMonth, periodFilter, customStart, customEnd]);
 
 
-  const vendedorStats = useMemo(() => {
+  const allVendedorStats = useMemo(() => {
     const now = new Date();
     const stats: VendedorStats[] = VENDEDOR_OPTIONS.map(v => {
       // Leads: filter by entry date
@@ -292,6 +293,8 @@ export default function RankingPage() {
     return stats;
   }, [pipelineClients, selectedMonth, filterByMonth, herbertTotalSales]);
 
+  const vendedorStats = useMemo(() => allVendedorStats.filter(item => isActiveForCommercialActivities(item.vendedor)), [allVendedorStats]);
+
   // Rankings
   const rankingByValue = useMemo(() => {
     return [...vendedorStats].sort((a, b) => b.closedValue - a.closedValue);
@@ -339,17 +342,17 @@ export default function RankingPage() {
       closed: closedInPeriod.length,
       lost: lostInPeriod.length,
       value: revenueInPeriod.reduce((sum, c) => sum + (c.entrada || 0), 0),
-      commission: vendedorStats.reduce((sum, v) => sum + v.totalCommission, 0),
+      commission: allVendedorStats.reduce((sum, v) => sum + v.totalCommission, 0),
     };
-  }, [agendaEvents, pipelineClients, selectedMonth, filterByMonth, vendedorStats]);
+  }, [agendaEvents, pipelineClients, selectedMonth, filterByMonth, allVendedorStats]);
 
   // Radar chart data for comparison
   const radarData = useMemo(() => {
-    const maxLeads = Math.max(...vendedorStats.map(v => v.totalLeads), 1);
-    const maxClosed = Math.max(...vendedorStats.map(v => v.closedCount), 1);
-    const maxValue = Math.max(...vendedorStats.map(v => v.closedValue), 1);
-    const maxTicket = Math.max(...vendedorStats.map(v => v.averageTicket), 1);
-    const maxConversion = Math.max(...vendedorStats.map(v => v.conversionRate), 1);
+    const maxLeads = Math.max(...allVendedorStats.map(v => v.totalLeads), 1);
+    const maxClosed = Math.max(...allVendedorStats.map(v => v.closedCount), 1);
+    const maxValue = Math.max(...allVendedorStats.map(v => v.closedValue), 1);
+    const maxTicket = Math.max(...allVendedorStats.map(v => v.averageTicket), 1);
+    const maxConversion = Math.max(...allVendedorStats.map(v => v.conversionRate), 1);
 
     return [
       { metric: 'Leads', fullMark: 100, ...Object.fromEntries(vendedorStats.map(v => [v.name, (v.totalLeads / maxLeads) * 100])) },
@@ -358,7 +361,7 @@ export default function RankingPage() {
       { metric: 'Ticket', fullMark: 100, ...Object.fromEntries(vendedorStats.map(v => [v.name, (v.averageTicket / maxTicket) * 100])) },
       { metric: 'Conversão', fullMark: 100, ...Object.fromEntries(vendedorStats.map(v => [v.name, (v.conversionRate / maxConversion) * 100])) },
     ];
-  }, [vendedorStats]);
+  }, [allVendedorStats, vendedorStats]);
 
   // Bar chart data for comparison
   const comparisonBarData = useMemo(() => {
@@ -397,7 +400,7 @@ export default function RankingPage() {
   const SDR_RANKING_ELIGIBLE: Agendador[] = ['HEBERT', 'ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'];
   
   const sdrRankingData = useMemo(() => {
-    return AGENDADOR_OPTIONS
+    return commercialActivityOptions(AGENDADOR_OPTIONS)
       .filter(sdr => SDR_RANKING_ELIGIBLE.includes(sdr.value))
       .map(sdr => {
       const stats = getSDRStats(sdr.value, selectedMonth);

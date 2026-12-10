@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { isActiveForCommercialActivities, TEAM_USERS } from '@/lib/userMapping';
+import { TEAM_USERS, visibleCommercialName } from '@/lib/userMapping';
 import { BoardSettings, TeamSettings } from './BoardSettings';
 import { ORIGENS, PACOTES, PRIOS } from './constants';
 import { CardContents, KanbanColumn } from './Kanban';
@@ -65,15 +65,12 @@ export default function QuadroComercial() {
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const people = [...data.profiles, ...externalTeam];
   const carlos = TEAM_USERS.CARLOS_ANDRE;
-  const activityTeam = [carlos, ...Object.values(TEAM_USERS).filter(member => member.activeForActivities === false)];
-  for (const member of activityTeam) {
-    if (!people.some(person => person.email === member.email)) {
-      people.push({ email: member.email, name: member.name, commercial_role: member.role });
-    }
+  if (!people.some(person => person.email === carlos.email)) {
+    people.push({ email: carlos.email, name: carlos.name, commercial_role: carlos.role });
   }
   const members = (me.email && !people.some(member => member.email === me.email) ? [...people, me] : people)
     .map(member => ({ ...member, foto: data.photos[member.email] }));
-  const assignableMembers = members.filter(member => isActiveForCommercialActivities(member.email));
+  const assignableMembers = members.filter(member => Boolean(visibleCommercialName(member.name, member.email)));
   const day = dateKey(now);
   const canEdit = !!userId && ready;
   const canCreate = canEdit && (tab.id !== 'all' || board.tabs.length > 0);
@@ -168,7 +165,7 @@ export default function QuadroComercial() {
           <h1 id="quadro-heading" className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
             <KanbanSquare className="h-6 w-6 text-primary" aria-hidden /> {boardTitle}
           </h1>
-          {user && <p className="mt-1 text-sm text-muted-foreground">Você: <span className="font-medium">{me.name}</span></p>}
+          {user && <p className="mt-1 text-sm text-muted-foreground">Você: <span className="font-medium">{visibleCommercialName(me.name, me.email)}</span></p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={!canEdit} onClick={() => setTeamOpen(true)}>

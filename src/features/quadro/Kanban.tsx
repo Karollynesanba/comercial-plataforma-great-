@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
@@ -44,7 +45,8 @@ export function CardContents({ task, board, members, now, open }: CardsProps & {
   const priority = PRIOS.find(item => item.id === task.prio) ?? PRIOS[2];
   const checklist = (task.checklist ?? []).filter(item => !lead(task) || item.etapa === task.status);
   const done = checklist.filter(item => item.done).length;
-  const assigned = responsible(task);
+  const assigned = responsible(task).filter(email =>
+    isActiveForCommercialActivities(email) && isActiveForCommercialActivities(members.find(member => member.email === email)?.name));
   const value = proposalValue(task.valor);
   const content = <>
     <span className="flex flex-wrap gap-1">

@@ -98,7 +98,7 @@ export default function MetasPage() {
     prevGoalAchieved.current = isGoalAchieved;
 
     // Check SDR goals
-    sdrStats.forEach(sdr => {
+    commercialActivityOptions(sdrStats).forEach(sdr => {
       const isSDRGoalAchieved = sdr.stats.goalCount > 0 && sdr.stats.percentAchieved >= 100;
       const wasAchievedBefore = prevSDRGoalsAchieved.current[sdr.value];
       

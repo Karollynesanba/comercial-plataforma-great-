@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useQuery } from '@tanstack/react-query';
 import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
@@ -15,7 +16,7 @@ export function useCrmSdrProfiles() {
         .eq('is_active', true)
         .order('id')
         .range(from, to));
-      return data;
+      return data.filter(profile => visibleCommercialName(profile.full_name || profile.email, profile.email));
     },
     staleTime: 0,
     retry: 1,

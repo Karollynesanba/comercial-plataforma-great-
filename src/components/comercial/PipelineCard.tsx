@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/ui/card';
@@ -142,10 +143,10 @@ export function PipelineCard({ client, onEdit, onDelete, onNotes, selected, onSe
     onNotes?.(client);
   };
 
-  const vendedorLabel = VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label || client.vendedor;
+  const vendedorLabel = visibleCommercialName(VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label || client.vendedor, client.vendedor);
   const pacoteLabel = PACOTE_OPTIONS.find(p => p.value === client.pacote)?.label || client.pacote;
   const periodoLabel = PERIODO_OPTIONS.find(p => p.value === client.periodo)?.label || client.periodo;
-  const agendadorLabel = client.agendadoPor ? AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label : null;
+  const agendadorLabel = visibleCommercialName(AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label, client.agendadoPor);
   const agendadoViaLabel = client.agendadoVia === 'LIGACAO'
     ? 'Ligacao'
     : client.agendadoVia === 'MENSAGEM'

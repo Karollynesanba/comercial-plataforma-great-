@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useState, useMemo } from 'react';
 import {
   Table,
@@ -494,7 +495,7 @@ export function SalesSpreadsheet() {
           </SelectTrigger>
           <SelectContent className="bg-popover">
             <SelectItem value="all">Todos vendedores</SelectItem>
-            {VENDEDOR_OPTIONS.map(opt => (
+            {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
               <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
             ))}
           </SelectContent>

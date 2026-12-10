@@ -1,4 +1,4 @@
-import { isActiveForCommercialActivities } from '@/lib/userMapping';
+import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import {
@@ -99,6 +99,8 @@ export function SalesEditableCell({
   }
 
   if (type === 'select') {
+    const label = options.find(option => option.value === value)?.label || value;
+    const displayLabel = field === 'vendedor' ? visibleCommercialName(String(label), String(value)) : label;
     return (
       <Select
         value={String(value)}
@@ -108,10 +110,10 @@ export function SalesEditableCell({
           <SelectValue>
             {badgeClassName ? (
               <Badge variant="outline" className={cn("text-xs", badgeClassName)}>
-                {options.find(o => o.value === value)?.label || value}
+                {displayLabel}
               </Badge>
             ) : (
-              options.find(o => o.value === value)?.label || value
+              displayLabel
             )}
           </SelectValue>
         </SelectTrigger>

@@ -1,4 +1,4 @@
-import { isActiveForCommercialActivities } from '@/lib/userMapping';
+import { commercialActivityOptions, isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -363,13 +363,13 @@ export function EditClientDialog({ open, onOpenChange, client }: EditClientDialo
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Selecione" />
+                            <SelectValue placeholder="Selecione">{field.value && !isActiveForCommercialActivities(field.value) ? " " : undefined}</SelectValue>
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="bg-popover">
                           <SelectItem value="__none__">Sem vendedor</SelectItem>
-                          {VENDEDOR_OPTIONS.filter(opt => opt.value === field.value || isActiveForCommercialActivities(opt.value)).map(opt => (
-                            <SelectItem key={opt.value} value={opt.value} disabled={!isActiveForCommercialActivities(opt.value)}>
+                          {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
                           ))}
@@ -687,12 +687,12 @@ export function EditClientDialog({ open, onOpenChange, client }: EditClientDialo
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Selecione">{field.value && !isActiveForCommercialActivities(field.value) ? " " : undefined}</SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="bg-popover">
-                        {AGENDADOR_OPTIONS.filter(opt => opt.value === field.value || isActiveForCommercialActivities(opt.value)).map(opt => (
-                          <SelectItem key={opt.value} value={opt.value} disabled={!isActiveForCommercialActivities(opt.value)}>
+                        {commercialActivityOptions(AGENDADOR_OPTIONS).map(opt => (
+                          <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>
                         ))}

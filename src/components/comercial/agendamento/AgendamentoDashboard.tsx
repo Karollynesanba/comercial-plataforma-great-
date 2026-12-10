@@ -1,4 +1,5 @@
-﻿import { useMemo } from 'react';
+﻿import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
+import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Building2, Clock, DollarSign, Target, TrendingUp, UserCheck, Users, UserX } from 'lucide-react';
@@ -22,7 +23,7 @@ interface AgendamentoDashboardProps {
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
 const COMPLETED_STATUSES = ['NEGOCIACAO', 'TAXA_INTERESSE', 'PERDIDO', 'FECHADO'];
-const SDRS = OFFICIAL_SDR_VALUES;
+const SDRS = OFFICIAL_SDR_VALUES.filter(isActiveForCommercialActivities);
 const HORARIO_LABELS: Record<(typeof HORARIO_OPTIONS)[number]['value'], string> = {
   MANHA: 'ManhÃ£',
   TARDE: 'Tarde',
@@ -191,7 +192,7 @@ export function AgendamentoDashboard({ leads, selectedDay, selectedMonth, select
     return SDRS.map((sdr) => {
       const sdrClients = filteredClients.filter((client) => client.agendadoPor === sdr);
       return {
-        name: sdr,
+        name: visibleCommercialName(sdr),
         Realizados: sdrClients.filter((client) => COMPLETED_STATUSES.includes(client.stage || client.status)).length,
         'No Show': sdrClients.filter((client) => client.stage === 'NO_SHOW' || client.status === 'NO_SHOW').length,
       };

@@ -1,4 +1,4 @@
-import { commercialActivityOptions } from '@/lib/userMapping';
+import { commercialActivityOptions, visibleCommercialName } from '@/lib/userMapping';
 import { useState, useMemo, useCallback } from 'react';
 import {
   Table,
@@ -792,7 +792,7 @@ export function PipelineSpreadsheet({
                         >
                           <SelectTrigger className="h-8 w-full border-0 p-0">
                             <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', VENDEDOR_COLORS[client.vendedor])}>
-                              {VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label}
+                              {visibleCommercialName(VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label, client.vendedor)}
                             </Badge>
                           </SelectTrigger>
                           <SelectContent className="bg-popover">
@@ -971,7 +971,7 @@ export function PipelineSpreadsheet({
                           <SelectTrigger className="h-8 w-full border-0 p-0">
                             {client.agendadoPor ? (
                               <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', AGENDADOR_COLORS[client.agendadoPor])}>
-                                {AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label}
+                                {visibleCommercialName(AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label, client.agendadoPor)}
                               </Badge>
                             ) : (
                               <span className="text-xs text-muted-foreground">-</span>

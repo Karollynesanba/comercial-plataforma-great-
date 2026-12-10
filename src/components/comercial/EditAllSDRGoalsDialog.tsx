@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -47,7 +48,7 @@ export function EditAllSDRGoalsDialog({ open, onOpenChange }: EditAllSDRGoalsDia
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await Promise.all(AGENDADOR_OPTIONS.map((a) => {
+      await Promise.all(commercialActivityOptions(AGENDADOR_OPTIONS).map((a) => {
         const value = parseInt(goals[a.value]) || 0;
         return setSDRGoal(a.value, currentMonthKey, value);
       }));
@@ -76,7 +77,7 @@ export function EditAllSDRGoalsDialog({ open, onOpenChange }: EditAllSDRGoalsDia
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {AGENDADOR_OPTIONS.map(agendador => {
+          {commercialActivityOptions(AGENDADOR_OPTIONS).map(agendador => {
             const stats = getSDRStats(agendador.value, currentMonthKey);
             return (
               <div key={agendador.value} className="space-y-2">
