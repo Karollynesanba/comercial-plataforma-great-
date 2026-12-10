@@ -1,4 +1,3 @@
-import { commercialDisplayName } from '@/lib/userMapping';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Attachment, Board, Member, Task } from './model';
@@ -68,7 +67,7 @@ export async function loadMembers(): Promise<Member[]> {
     .eq('is_active', true).order('full_name');
   if (error) throw error;
   return data.filter(profile => profile.email).map(profile => ({
-    id: profile.id, email: profile.email.trim().toLowerCase(), name: commercialDisplayName(profile.email, profile.full_name), commercial_role: profile.commercial_role,
+    id: profile.id, email: profile.email.trim().toLowerCase(), name: profile.full_name || profile.email, commercial_role: profile.commercial_role,
   }));
 }
 
