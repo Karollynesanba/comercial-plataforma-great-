@@ -15,7 +15,7 @@ import { TEAM_USERS } from '@/lib/userMapping';
 
 export type PipelineStage = 'NOVO' | 'NO_SHOW' | 'TAXA_INTERESSE' | 'NEGOCIACAO' | 'PERDIDO' | 'FECHADO';
 export type Formulario = 'S1' | 'S2';
-export type Vendedor = 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
+export type Vendedor = 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN';
 export type Equipe = string;
 export type Faturamento =
   | '0_A_10K'
@@ -219,6 +219,7 @@ export const VENDEDOR_OPTIONS = [
   { value: 'PEDRO_H' as Vendedor, label: 'Pedro H' },
   { value: 'PEDRO_JUAN' as Vendedor, label: 'Pedro Juan' },
   { value: 'CAETANO' as Vendedor, label: 'Bruno' },
+  { value: 'ALAN' as Vendedor, label: TEAM_USERS.ALAN.name },
 ];
 
 export const EQUIPE_OPTIONS = [

@@ -1,6 +1,6 @@
 import type { RaioXFilterState } from '@/components/comercial/RaioXFilters';
 
-export type CloserName = 'CLED' | 'PEDRO H' | 'HERBERT' | 'CAETANO' | 'PEDRO J';
+export type CloserName = 'CLED' | 'PEDRO H' | 'HERBERT' | 'CAETANO' | 'PEDRO J' | 'ALAN';
 export type CallsCloserLabel = CloserName | 'TOTAL';
 
 export interface CloserCallMetrics {
@@ -72,7 +72,7 @@ const CLOSER_MONTHLY_CALLS: MonthCallMetrics[] = [
   },
 ];
 
-export const CLOSERS_FROM_CALLS_SHEET: CloserName[] = ['CLED', 'PEDRO H', 'HERBERT', 'CAETANO', 'PEDRO J'];
+export const CLOSERS_FROM_CALLS_SHEET: CloserName[] = ['CLED', 'PEDRO H', 'HERBERT', 'CAETANO', 'PEDRO J', 'ALAN'];
 
 export function isCloserName(value: string): value is CloserName {
   return CLOSERS_FROM_CALLS_SHEET.includes(value as CloserName);
@@ -92,6 +92,7 @@ export function normalizeCloserName(value?: string | null): CloserName | null {
   if (normalized === 'CLED') return 'CLED';
   if (normalized === 'HERBERT' || normalized === 'HEBERT') return 'HERBERT';
   if (normalized === 'CAETANO') return 'CAETANO';
+  if (normalized === 'ALAN' || normalized === 'ALAN RIBEIRO') return 'ALAN';
   if (normalized === 'PEDRO H') return 'PEDRO H';
   if (normalized === 'PEDRO J' || normalized === 'PEDRO JUAN') return 'PEDRO J';
 

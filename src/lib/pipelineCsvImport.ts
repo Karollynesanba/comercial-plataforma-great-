@@ -56,6 +56,8 @@ const VENDEDOR_BY_VALUE: Record<string, string | undefined> = {
   PEDRO_H: 'PEDRO_H',
   PEDRO_JUAN: 'PEDRO_JUAN',
   CAETANO: 'CAETANO',
+  ALAN: 'ALAN',
+  Alan: 'ALAN',
   BRENDA: undefined,
   HANNAH: undefined,
 };

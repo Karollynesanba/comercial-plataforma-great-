@@ -4,7 +4,7 @@ export interface UserMapping {
   email: string;
   role: 'ADMIN' | 'COORDENADOR_COMERCIAL' | 'CLOSER' | 'SDR';
   requiresSupabaseAuth?: boolean;
-  vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
+  vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN';
   agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE';
 }
 
@@ -46,6 +46,7 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     name: 'Alan',
     email: 'alanribeiropessoal@gmail.com',
     agendadorKey: 'ALAN',
+    vendedorKey: 'ALAN',
     role: 'SDR',
   },
   RAUL: {
@@ -149,7 +150,7 @@ export function getUserByName(name: string): UserMapping | undefined {
 }
 
 // Get user mapping by vendedor key
-export function getUserByVendedorKey(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'): UserMapping | undefined {
+export function getUserByVendedorKey(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(u => u.vendedorKey === key);
 }
 
@@ -187,7 +188,7 @@ export function canEditPlatform(userEmail: string, userRole: string): boolean {
 export function canSeeCommission(
   viewerEmail: string, 
   viewerRole: string, 
-  targetVendedor: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'
+  targetVendedor: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'
 ): boolean {
   // Admin sees all
   if (isAdmin(viewerEmail, viewerRole)) return true;
@@ -200,7 +201,7 @@ export function canSeeCommission(
 }
 
 // Get display name for vendedor key
-export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'): string {
+export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'): string {
   const user = getUserByVendedorKey(key);
   if (user) return user.name;
   // Fallback for unknown vendors

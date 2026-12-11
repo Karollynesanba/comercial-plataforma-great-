@@ -85,6 +85,7 @@ const VENDEDOR_ROLE_MAP: Record<Vendedor, 'SDR' | 'CLOSER' | 'COORDENADOR'> = {
   'PEDRO_H': 'CLOSER',
   'PEDRO_JUAN': 'CLOSER',
   'CAETANO': 'CLOSER',
+  'ALAN': 'CLOSER',
 };
 
 // Commission rates

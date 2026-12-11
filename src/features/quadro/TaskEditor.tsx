@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { MemberAvatar } from './MemberAvatar';
-import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
+import { getUserByEmail, isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
 import { ChecklistAdd, DescriptionField } from './TaskFields';
 import { cn } from '@/lib/utils';
 import { AttachmentViewer } from './AttachmentViewer';
@@ -62,6 +62,11 @@ export function TaskEditor({
   const isLead = lead(draft);
   const cols = board[columnsKey(draft.setor)];
   const names = (email: string) => visibleCommercialName(members.find(member => member.email === email)?.name || email, email);
+  const memberRole = (email: string) => {
+    const mapping = getUserByEmail(email);
+    if (mapping?.role === 'SDR' && mapping.vendedorKey) return 'SDR e Closer';
+    return members.find(member => member.email === email)?.commercial_role;
+  };
   const sectors = board.tabs.filter(tab => tab.id !== 'onb');
   const categories = sectors.find(tab => tab.id === draft.setor)?.cats ?? [];
   const selected = responsible(draft);
@@ -281,7 +286,7 @@ export function TaskEditor({
             <div className="flex flex-wrap gap-2">{people.map(email => <Button key={email} size="sm"
               variant={selected.includes(email) ? 'default' : 'outline'} aria-pressed={selected.includes(email)}
               disabled={!isActiveForCommercialActivities(email)}
-              title={[email, members.find(member => member.email === email)?.commercial_role].filter(Boolean).join(' · ')}
+              title={[email, memberRole(email)].filter(Boolean).join(' · ')}
               onClick={() => patch({ resps: selected.includes(email) ? selected.filter(item => item !== email) : [...selected, email] })}>
               <MemberAvatar name={names(email)} photo={members.find(member => member.email === email)?.foto} />
               {names(email)}

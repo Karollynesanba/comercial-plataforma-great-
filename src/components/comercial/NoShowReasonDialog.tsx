@@ -25,6 +25,7 @@ const VENDEDORES = [
   { value: 'PEDRO_H', label: 'Pedro H' },
   { value: 'PEDRO_JUAN', label: 'Pedro Juan' },
   { value: 'CAETANO', label: 'Bruno' },
+  { value: 'ALAN', label: 'Alan' },
 ];
 
 interface NoShowReasonDialogProps {

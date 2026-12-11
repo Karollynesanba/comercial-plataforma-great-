@@ -118,6 +118,7 @@ const VENDEDOR_COLORS: Record<Vendedor, string> = {
   'PEDRO_H': 'bg-emerald-50 text-emerald-700 border-emerald-100',
   'PEDRO_JUAN': 'bg-blue-50 text-blue-700 border-blue-100',
   'CAETANO': 'bg-orange-50 text-orange-700 border-orange-100',
+  'ALAN': 'bg-violet-50 text-violet-700 border-violet-100',
 };
 
 const EQUIPE_COLORS: Record<Equipe, string> = {

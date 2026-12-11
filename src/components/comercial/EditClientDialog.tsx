@@ -110,7 +110,7 @@ const formSchema = z.object({
   clientName: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
   clinicName: z.string().min(2, 'Nome da clínica deve ter pelo menos 2 caracteres'),
   telefone: z.string().optional(),
-  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO'] as const).optional().nullable(),
+  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO', 'ALAN'] as const).optional().nullable(),
   funil: z.string().min(1, 'Funil Ã© obrigatÃ³rio'),
   criativo: z.string().optional(),
   equipe: z.string(),

@@ -31,7 +31,7 @@ import { RaioXFilters, filterClientByRaioX, getDefaultRaioXFilter, type RaioXFil
 import { type PipelineClient, PERIODO_OPTIONS, type Vendedor, useCommercial } from '@/contexts/CommercialContext';
 import { cn, formatBRL } from '@/lib/utils';
 import { getClientRevenue } from '@/lib/commercialMetrics';
-import { normalizeCloserName } from '@/lib/callsRealizadas2026';
+import { CLOSERS_FROM_CALLS_SHEET, normalizeCloserName, type CloserName } from '@/lib/callsRealizadas2026';
 import { parseCalendarDate } from '@/lib/preVendaAnalytics';
 
 const COLORS = ['#e10600', '#111827', '#f97316', '#0ea5e9', '#8b5cf6'];
@@ -39,6 +39,7 @@ const COMMISSION_RATE = 0.03;
 
 const CLOSER_OPTIONS: { value: Vendedor; label: string }[] = [
   { value: 'CAETANO', label: 'Bruno' },
+  { value: 'ALAN', label: 'Alan' },
   { value: 'PEDRO_H', label: 'Pedro H' },
   { value: 'PEDRO_JUAN', label: 'Pedro J' },
   { value: 'CLED', label: 'Cled' },
@@ -98,14 +99,13 @@ type WeekGroup = {
   dates: string[];
 };
 
-type CloserName = 'CLED' | 'PEDRO H' | 'HERBERT' | 'CAETANO' | 'PEDRO J';
-
 const CLOSER_LABELS: Record<CloserName, string> = {
   CLED: 'Cled',
   'PEDRO H': 'Pedro H',
   HERBERT: 'Herbert',
   CAETANO: 'Bruno',
   'PEDRO J': 'Pedro J',
+  ALAN: 'Alan',
 };
 
 type CloserCallMetrics = CloserSheetMetrics & {
@@ -115,7 +115,6 @@ type CloserCallMetrics = CloserSheetMetrics & {
   ticketMedio: number;
 };
 
-const CLOSERS_FROM_CALLS_SHEET: CloserName[] = ['CLED', 'PEDRO H', 'HERBERT', 'CAETANO', 'PEDRO J'];
 const visibleClosers = CLOSERS_FROM_CALLS_SHEET.filter(isActiveForCommercialActivities);
 
 const emptyCloserDraft = (): CloserDailyDraft => ({

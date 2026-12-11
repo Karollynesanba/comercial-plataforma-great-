@@ -64,9 +64,10 @@ export default function QuadroComercial() {
   const profileEmails = new Set(data.profiles.map(profile => profile.email));
   const externalTeam = data.team.filter(member => !profileEmails.has(member.email.toLowerCase()));
   const people = [...data.profiles, ...externalTeam];
-  const carlos = TEAM_USERS.CARLOS_ANDRE;
-  if (!people.some(person => person.email === carlos.email)) {
-    people.push({ email: carlos.email, name: carlos.name, commercial_role: carlos.role });
+  for (const member of [TEAM_USERS.CARLOS_ANDRE, TEAM_USERS.ALAN]) {
+    if (!people.some(person => person.email === member.email)) {
+      people.push({ email: member.email, name: member.name, commercial_role: member.role });
+    }
   }
   const members = (me.email && !people.some(member => member.email === me.email) ? [...people, me] : people)
     .map(member => ({ ...member, foto: data.photos[member.email] }));

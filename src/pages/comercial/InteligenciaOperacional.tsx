@@ -15,11 +15,13 @@ import { getClientRevenue, isRealContract } from '@/lib/commercialMetrics';
 import { getCommercialLeadOrigin } from '@/lib/commercialOrigin';
 
 const COLORS = ['#e10600', '#fb7185', '#f97316', '#f59e0b', '#10b981', '#0ea5e9', '#6366f1', '#8b5cf6'];
+const SDR_FILTER_OPTIONS = ['ALAN_SDR', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'];
 const CLOSER_ORDER = new Map<CloserName, number>(CLOSERS_FROM_CALLS_SHEET.map((closer, index) => [closer, index]));
 const SPECIALIST_LABELS: Record<string, string> = {
   CAETANO: 'Bruno',
   HEBERT: 'Herbert',
   ALAN: 'Alan',
+  ALAN_SDR: 'Alan (SDR)',
   RAUL: 'Raul',
   CLERISTON: 'Cleriston',
   XAVIER: 'Xavier',
@@ -48,14 +50,15 @@ export default function InteligenciaOperacional() {
     [filter, realPipelineClients]
   );
 
-  const specialistOptions = useMemo(() => ['Todos', ...CLOSERS_FROM_CALLS_SHEET, 'ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'].filter(isActiveForCommercialActivities), []);
+  const specialistOptions = useMemo(() => ['Todos', ...CLOSERS_FROM_CALLS_SHEET, ...SDR_FILTER_OPTIONS].filter(isActiveForCommercialActivities), []);
+  const sdrKey = specialistFilter === 'ALAN_SDR' ? 'ALAN' : specialistFilter;
   const specialistClients = useMemo(() => (
     specialistFilter === 'Todos'
       ? clients
-      : ['ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'].includes(specialistFilter)
-        ? clients.filter((client) => client.agendadoPor === specialistFilter || client.assignedSDR === specialistFilter)
+      : SDR_FILTER_OPTIONS.includes(specialistFilter)
+        ? clients.filter((client) => client.agendadoPor === sdrKey || client.assignedSDR === sdrKey)
       : clients.filter((client) => normalizeCloserName(client.assignedCloser || client.vendedor) === specialistFilter)
-  ), [clients, specialistFilter]);
+  ), [clients, specialistFilter, sdrKey]);
   const specialistScopedClients = useMemo(() => specialistClients.filter((client) => client.stage !== 'NOVO'), [specialistClients]);
 
   const overview = useMemo(() => summarizePreVenda('Geral', specialistClients), [specialistClients]);
@@ -74,7 +77,7 @@ export default function InteligenciaOperacional() {
   const callSheet = useMemo(() => buildCallsFromEditableSheet(closerDailyLogs, filter), [closerDailyLogs, filter]);
   const callCloserRows = useMemo(() => {
     const rows = callSheet.rows;
-    if (['ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'].includes(specialistFilter)) return [];
+    if (SDR_FILTER_OPTIONS.includes(specialistFilter)) return [];
     return isCloserName(specialistFilter)
       ? rows.filter((row) => row.closer === specialistFilter)
       : rows;
@@ -102,7 +105,7 @@ export default function InteligenciaOperacional() {
   const leadCloserAreaStats = useMemo(() => buildCloserBreakdownStats(specialistScopedClients, getArea).filter(row => isActiveForCommercialActivities(row.closer)).slice(0, 18), [specialistScopedClients]);
   const perfectCloserScenarios = useMemo(() => buildPerfectCloserScenarios(specialistScopedClients).filter(row => isActiveForCommercialActivities(row.closer)), [specialistScopedClients]);
   const selectedCloserDeepDive = useMemo(() => (
-    specialistFilter !== 'Todos'
+    specialistFilter !== 'Todos' && specialistFilter !== 'ALAN_SDR'
       ? buildCloserDeepDiveSummary(specialistScopedClients, specialistFilter as CloserName) || {
           closer: specialistFilter as CloserName,
           total: 0,
@@ -329,7 +332,7 @@ const hourChart = hourStats.map((item) => ({
                     ? 'rounded-full bg-slate-950 px-4 py-2 text-xs font-bold text-white'
                     : 'rounded-full border border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-950'}
                 >
-                  {getSpecialistDisplayName(option)}
+                  {option === 'ALAN' ? 'Alan (Closer)' : getSpecialistDisplayName(option)}
                 </button>
               ))}
             </div>

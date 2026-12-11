@@ -49,6 +49,7 @@ const VENDEDOR_COLORS: Record<Vendedor, string> = {
   'PEDRO_H': 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
   'PEDRO_JUAN': 'bg-teal-500/20 text-teal-400 border-teal-500/30',
   'CAETANO': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  'ALAN': 'bg-violet-500/20 text-violet-400 border-violet-500/30',
 };
 
 function parseValidDate(value: unknown): Date | null {
