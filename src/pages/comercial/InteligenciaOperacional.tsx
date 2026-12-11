@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Activity, AlertTriangle, BarChart3, BrainCircuit, CheckCircle2, Clock, DollarSign, Flame, Lightbulb, Target, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -14,21 +15,24 @@ import { getClientRevenue, isRealContract } from '@/lib/commercialMetrics';
 import { getCommercialLeadOrigin } from '@/lib/commercialOrigin';
 
 const COLORS = ['#e10600', '#fb7185', '#f97316', '#f59e0b', '#10b981', '#0ea5e9', '#6366f1', '#8b5cf6'];
+const SDR_FILTER_OPTIONS = ['ALAN_SDR', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'];
 const CLOSER_ORDER = new Map<CloserName, number>(CLOSERS_FROM_CALLS_SHEET.map((closer, index) => [closer, index]));
 const SPECIALIST_LABELS: Record<string, string> = {
   CAETANO: 'Bruno',
   HEBERT: 'Herbert',
   ALAN: 'Alan',
+  ALAN_SDR: 'Alan (SDR)',
   RAUL: 'Raul',
   CLERISTON: 'Cleriston',
   XAVIER: 'Xavier',
   JOAO_VITOR: 'João Vitor',
   THIAGO_HENRIQUE: 'Thiago Henrique',
+  CARLOS_ANDRE: 'Carlos André',
 };
 
 function getSpecialistDisplayName(value?: string | null) {
   if (!value) return 'Sem closer';
-  return SPECIALIST_LABELS[value] || value;
+  return visibleCommercialName(SPECIALIST_LABELS[value] || value, value);
 }
 export default function InteligenciaOperacional() {
   const { pipelineClients, closerDailyLogs } = useCommercial();
@@ -46,14 +50,15 @@ export default function InteligenciaOperacional() {
     [filter, realPipelineClients]
   );
 
-  const specialistOptions = useMemo(() => ['Todos', ...CLOSERS_FROM_CALLS_SHEET, 'ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE'], []);
+  const specialistOptions = useMemo(() => ['Todos', ...CLOSERS_FROM_CALLS_SHEET, ...SDR_FILTER_OPTIONS].filter(isActiveForCommercialActivities), []);
+  const sdrKey = specialistFilter === 'ALAN_SDR' ? 'ALAN' : specialistFilter;
   const specialistClients = useMemo(() => (
     specialistFilter === 'Todos'
       ? clients
-      : ['ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE'].includes(specialistFilter)
-        ? clients.filter((client) => client.agendadoPor === specialistFilter || client.assignedSDR === specialistFilter)
+      : SDR_FILTER_OPTIONS.includes(specialistFilter)
+        ? clients.filter((client) => client.agendadoPor === sdrKey || client.assignedSDR === sdrKey)
       : clients.filter((client) => normalizeCloserName(client.assignedCloser || client.vendedor) === specialistFilter)
-  ), [clients, specialistFilter]);
+  ), [clients, specialistFilter, sdrKey]);
   const specialistScopedClients = useMemo(() => specialistClients.filter((client) => client.stage !== 'NOVO'), [specialistClients]);
 
   const overview = useMemo(() => summarizePreVenda('Geral', specialistClients), [specialistClients]);
@@ -72,7 +77,7 @@ export default function InteligenciaOperacional() {
   const callSheet = useMemo(() => buildCallsFromEditableSheet(closerDailyLogs, filter), [closerDailyLogs, filter]);
   const callCloserRows = useMemo(() => {
     const rows = callSheet.rows;
-    if (['ALAN', 'RAUL', 'CLERISTON', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE'].includes(specialistFilter)) return [];
+    if (SDR_FILTER_OPTIONS.includes(specialistFilter)) return [];
     return isCloserName(specialistFilter)
       ? rows.filter((row) => row.closer === specialistFilter)
       : rows;
@@ -85,7 +90,7 @@ export default function InteligenciaOperacional() {
     [creativeStats]
   );
   const closerAnalysisClients = useMemo(() => specialistClients.filter((client) => client.stage !== 'NOVO'), [specialistClients]);
-  const closerCreativeStats = useMemo(() => buildCloserCreativeStats(closerAnalysisClients), [closerAnalysisClients]);
+  const closerCreativeStats = useMemo(() => buildCloserCreativeStats(closerAnalysisClients).filter(row => isActiveForCommercialActivities(row.closer)), [closerAnalysisClients]);
   const bestCloserCreative = closerCreativeStats[0];
   const hourStats = useMemo(() => groupPreVenda(specialistClients, (client) => getHourLabel(getHour(client))).sort((a, b) => Number(a.name.replace(/\D/g, '') || 99) - Number(b.name.replace(/\D/g, '') || 99)), [specialistClients]);
   const turnStats = useMemo(() => groupPreVenda(specialistClients, (client) => getTurn(getHour(client))), [specialistClients]);
@@ -96,11 +101,11 @@ export default function InteligenciaOperacional() {
   const periodStats = useMemo(() => groupPreVenda(specialistClients, (client) => readableValue(client.periodo || client.plan || 'Nao informado')), [specialistClients]);
   const leadFunnelStats = useMemo(() => summarizePreVenda('Métricas Leads', specialistClients), [specialistClients]);
   const leadCreativeStats = useMemo(() => groupPreVenda(specialistClients, (client) => getCommercialLeadOrigin({ criativo: client.criativo, funil: client.funil, creativeSource: client.creativeSource })).slice(0, 12), [specialistClients]);
-  const leadCloserHourStats = useMemo(() => buildCloserBreakdownStats(specialistScopedClients, (client) => getHourLabel(getHour(client))).slice(0, 18), [specialistScopedClients]);
-  const leadCloserAreaStats = useMemo(() => buildCloserBreakdownStats(specialistScopedClients, getArea).slice(0, 18), [specialistScopedClients]);
-  const perfectCloserScenarios = useMemo(() => buildPerfectCloserScenarios(specialistScopedClients), [specialistScopedClients]);
+  const leadCloserHourStats = useMemo(() => buildCloserBreakdownStats(specialistScopedClients, (client) => getHourLabel(getHour(client))).filter(row => isActiveForCommercialActivities(row.closer)).slice(0, 18), [specialistScopedClients]);
+  const leadCloserAreaStats = useMemo(() => buildCloserBreakdownStats(specialistScopedClients, getArea).filter(row => isActiveForCommercialActivities(row.closer)).slice(0, 18), [specialistScopedClients]);
+  const perfectCloserScenarios = useMemo(() => buildPerfectCloserScenarios(specialistScopedClients).filter(row => isActiveForCommercialActivities(row.closer)), [specialistScopedClients]);
   const selectedCloserDeepDive = useMemo(() => (
-    specialistFilter !== 'Todos'
+    specialistFilter !== 'Todos' && specialistFilter !== 'ALAN_SDR'
       ? buildCloserDeepDiveSummary(specialistScopedClients, specialistFilter as CloserName) || {
           closer: specialistFilter as CloserName,
           total: 0,
@@ -122,9 +127,10 @@ export default function InteligenciaOperacional() {
   const callsTurnStats = useMemo(() => groupPreVenda(specialistScopedClients, (client) => getTurn(getHour(client))), [specialistScopedClients]);
   const sellerStats = useMemo(() => (
     groupPreVenda(specialistScopedClients, (client) => normalizeCloserName(client.assignedCloser || client.vendedor) || 'Sem closer oficial')
+      .filter(row => isActiveForCommercialActivities(row.name))
       .sort((a, b) => compareCloserLabels(a.name, b.name))
   ), [specialistScopedClients]);
-  const sellerPerformanceStats = useMemo(() => buildSellerPerformanceStats(specialistScopedClients), [specialistScopedClients]);
+  const sellerPerformanceStats = useMemo(() => buildSellerPerformanceStats(specialistScopedClients).filter(row => isActiveForCommercialActivities(row.closer)), [specialistScopedClients]);
   const teamStats = useMemo(() => groupPreVenda(specialistClients, (client) => readableValue(client.equipe || 'Sem equipe')), [specialistClients]);
   const indicationStats = useMemo(() => groupPreVenda(specialistClients, (client) => readableValue(client.indicacao || 'Nao informado')), [specialistClients]);
   const adPayerStats = useMemo(() => groupPreVenda(specialistClients, (client) => readableValue(client.pagadorAnuncio || 'Nao informado')), [specialistClients]);
@@ -326,7 +332,7 @@ const hourChart = hourStats.map((item) => ({
                     ? 'rounded-full bg-slate-950 px-4 py-2 text-xs font-bold text-white'
                     : 'rounded-full border border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-950'}
                 >
-                  {getSpecialistDisplayName(option)}
+                  {option === 'ALAN' ? 'Alan (Closer)' : getSpecialistDisplayName(option)}
                 </button>
               ))}
             </div>
@@ -506,7 +512,7 @@ const hourChart = hourStats.map((item) => ({
           </DashboardGrid>
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_0.9fr]">
-            <CallsCloserTable rows={callCloserRows} title={`Calls por closer - ${callSheet.label}`} />
+            <CallsCloserTable rows={callCloserRows.filter(row => isActiveForCommercialActivities(row.closer))} title={`Calls por closer - ${callSheet.label}`} />
             <ChartPanel title="Conversao por horario" subtitle="Horarios literais que mais geram fechamento no pipeline filtrado." icon={<Clock className="h-5 w-5 text-primary" />}>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={callsHourChart}>

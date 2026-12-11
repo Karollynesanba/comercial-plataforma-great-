@@ -1,4 +1,4 @@
-import { getUserByEmail } from '@/lib/userMapping';
+import { getUserByEmail, isActiveForCommercialActivities } from '@/lib/userMapping';
 
 export interface CrmSdrProfile {
   id: string;
@@ -34,6 +34,7 @@ export function buildCrmSdrOptions(
       .filter(Boolean).map(normalizeReference))],
   }));
   for (const profile of profiles) {
+    if (!isActiveForCommercialActivities(profile.email) || !isActiveForCommercialActivities(profile.full_name)) continue;
     const legacy = getUserByEmail(profile.email);
     const aliases = [profile.id, profile.email, profile.full_name];
     if (legacy?.agendadorKey) {

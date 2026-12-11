@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { visibleCommercialName } from '@/lib/userMapping';
+import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -292,7 +293,7 @@ export function EventDetailsDialog({ agendaDateRange, open, onOpenChange, event,
     pipelineClientRecord?.profession,
   );
   const agendadoViaLabel = formatAgendadoViaLabel(agendadoViaValue);
-  const agendadorLabel = formatOptionLabel(agendadorValue, AGENDADOR_OPTIONS);
+  const agendadorLabel = visibleCommercialName(formatOptionLabel(agendadorValue, AGENDADOR_OPTIONS), agendadorValue);
   const formularioLabel = formularioValue === 'S1' || formularioValue === 'S2'
     ? formularioValue
     : 'Não informado';
@@ -637,7 +638,7 @@ export function EventDetailsDialog({ agendaDateRange, open, onOpenChange, event,
                       {pipelineClient?.agendadoPor && (
                         <Badge variant="outline" className="rounded-full border-red-200 bg-red-50 px-3 py-1 text-red-700 shadow-sm">
                           <User2 className="mr-1 h-3.5 w-3.5" />
-                          {AGENDADOR_OPTIONS.find((option) => option.value === pipelineClient.agendadoPor)?.label || pipelineClient.agendadoPor}
+                          {visibleCommercialName(AGENDADOR_OPTIONS.find((option) => option.value === pipelineClient.agendadoPor)?.label || pipelineClient.agendadoPor, pipelineClient.agendadoPor)}
                         </Badge>
                       )}
                     </div>

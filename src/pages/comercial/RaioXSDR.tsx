@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Award, ClipboardList, PhoneCall, Save, UserRound, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,7 +32,7 @@ type WeekGroup = {
   dates: string[];
 };
 
-const SDRS = OFFICIAL_SDR_OPTIONS;
+const SDRS = commercialActivityOptions(OFFICIAL_SDR_OPTIONS);
 
 const MONEY_REVENUE_STAGES = ['FECHADO', 'TAXA_INTERESSE'] as const;
 
@@ -181,8 +182,7 @@ export default function RaioXSDR() {
   );
 
   const sdrStats = useMemo(() =>
-    OFFICIAL_SDR_OPTIONS
-      .filter((sdr) => OFFICIAL_SDR_VALUES.includes(sdr.value))
+    SDRS
       .map((sdr) => {
         const clients = officialClients.filter((client) => client.agendadoPor === sdr.value);
         return summarizePreVenda(sdr.label, clients, officialClients.length, { revenueStages: [...MONEY_REVENUE_STAGES] });
@@ -191,7 +191,7 @@ export default function RaioXSDR() {
   );
 
   const agendadorStats = useMemo(() =>
-    AGENDADOR_OPTIONS.map((agendador) => {
+    commercialActivityOptions(AGENDADOR_OPTIONS).map((agendador) => {
       const agendadorClients = clients.filter((client) => client.agendadoPor === agendador.value);
       return {
         ...summarizePreVenda(agendador.label, agendadorClients, agendadorClients.length, { revenueStages: [...MONEY_REVENUE_STAGES] }),
@@ -209,7 +209,7 @@ export default function RaioXSDR() {
 
   useEffect(() => {
     const nextDrafts = visibleDates.reduce((acc, date) => {
-      SDRS.forEach((sdr) => {
+      OFFICIAL_SDR_OPTIONS.forEach((sdr) => {
         const key = `${date}:${sdr.value}`;
         const existing = preSalesDailyLogs.find((log) => log.date === date && log.sdr === sdr.value);
         acc[key] = existing
@@ -233,7 +233,7 @@ export default function RaioXSDR() {
     dates.reduce((acc, date) => addMetrics(acc, getMetrics(date, sdr)), emptyMetrics());
 
   const getCombinedTotals = (dates: string[]) =>
-    SDRS.reduce((acc, sdr) => addMetrics(acc, getSdrTotals(dates, sdr.value)), emptyMetrics());
+    OFFICIAL_SDR_OPTIONS.reduce((acc, sdr) => addMetrics(acc, getSdrTotals(dates, sdr.value)), emptyMetrics());
 
   const grandTotals = useMemo(() => getCombinedTotals(visibleDates), [drafts, visibleDates]);
 
@@ -291,7 +291,7 @@ export default function RaioXSDR() {
               Pré venda
             </h1>
             <p className="text-muted-foreground mt-2 max-w-3xl">
-              Análise individual dos SDRs oficiais: Herbert, Alan, Raul, Cleriston, Xavier, João Vitor e Thiago Henrique. Os outros usuários podem agendar no pipeline, mas não entram como SDR oficial nesta leitura.
+              Análise individual dos SDRs oficiais: Herbert, Alan, Raul, Cleriston, Thiago Henrique e Carlos André. Os outros usuários podem agendar no pipeline, mas não entram como SDR oficial nesta leitura.
             </p>
           </div>
           <RaioXFilters value={filter} onChange={setFilter} />
@@ -315,7 +315,7 @@ export default function RaioXSDR() {
                 Daily SDR | 2026
               </CardTitle>
               <CardDescription>
-                Grade separada por semana e dia: Herbert, Alan, Raul, Cleriston, Xavier, João Vitor, Thiago Henrique e Total calculado automaticamente. Edite as células do SDR e salve ao sair do campo ou em lote.
+                Grade separada por semana e dia: Herbert, Alan, Raul, Cleriston, Thiago Henrique, Carlos André e Total calculado automaticamente. Edite as células do SDR e salve ao sair do campo ou em lote.
               </CardDescription>
             </div>
             <Button className="gap-2" onClick={() => void saveAllVisibleRows()}>
@@ -428,7 +428,7 @@ export default function RaioXSDR() {
             Agendadores do pipeline
           </CardTitle>
           <CardDescription>
-            Todos que podem marcar reuniÃ£o aparecem aqui. Herbert, Alan, Raul, Cleriston, Xavier, João Vitor e Thiago Henrique continuam destacados como SDRs oficiais, mas Pedro, Cled e Bruno tambÃ©m tÃªm leitura de agendamentos e vendas geradas pelos leads que agendaram.
+            Todos que podem marcar reuniÃ£o aparecem aqui. Herbert, Alan, Raul, Cleriston, Thiago Henrique e Carlos André continuam destacados como SDRs oficiais, mas Pedro e Cled tambÃ©m tÃªm leitura de agendamentos e vendas geradas pelos leads que agendaram.
           </CardDescription>
         </CardHeader>
         <CardContent>

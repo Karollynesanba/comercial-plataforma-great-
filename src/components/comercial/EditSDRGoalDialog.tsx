@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -50,7 +51,7 @@ export function EditSDRGoalDialog({ open, onOpenChange, agendador, month }: Edit
     }
   };
 
-  const agendadorLabel = AGENDADOR_OPTIONS.find(a => a.value === agendador)?.label || agendador;
+  const agendadorLabel = visibleCommercialName(AGENDADOR_OPTIONS.find(a => a.value === agendador)?.label || agendador, agendador);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

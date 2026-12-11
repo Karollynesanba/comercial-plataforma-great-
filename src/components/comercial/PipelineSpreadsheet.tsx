@@ -1,3 +1,4 @@
+import { commercialActivityOptions, visibleCommercialName } from '@/lib/userMapping';
 import { useState, useMemo, useCallback } from 'react';
 import {
   Table,
@@ -117,6 +118,7 @@ const VENDEDOR_COLORS: Record<Vendedor, string> = {
   'PEDRO_H': 'bg-emerald-50 text-emerald-700 border-emerald-100',
   'PEDRO_JUAN': 'bg-blue-50 text-blue-700 border-blue-100',
   'CAETANO': 'bg-orange-50 text-orange-700 border-orange-100',
+  'ALAN': 'bg-violet-50 text-violet-700 border-violet-100',
 };
 
 const EQUIPE_COLORS: Record<Equipe, string> = {
@@ -196,7 +198,7 @@ export function PipelineSpreadsheet({
   } = useCommercial();
   
   const { data: sdrProfiles, isLoading: sdrLoading, isError: sdrError, refetch: refetchSdrs } = useCrmSdrProfiles();
-  const sdrOptions = useMemo(() => buildCrmSdrOptions(sdrProfiles || [], OFFICIAL_SDR_OPTIONS), [sdrProfiles]);
+  const sdrOptions = useMemo(() => buildCrmSdrOptions(sdrProfiles || [], commercialActivityOptions(OFFICIAL_SDR_OPTIONS)), [sdrProfiles]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('dataEntrada');
@@ -791,11 +793,11 @@ export function PipelineSpreadsheet({
                         >
                           <SelectTrigger className="h-8 w-full border-0 p-0">
                             <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', VENDEDOR_COLORS[client.vendedor])}>
-                              {VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label}
+                              {visibleCommercialName(VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label, client.vendedor)}
                             </Badge>
                           </SelectTrigger>
                           <SelectContent className="bg-popover">
-                            {VENDEDOR_OPTIONS.map(opt => (
+                            {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', VENDEDOR_COLORS[opt.value])}>
                                   {opt.label}
@@ -970,14 +972,14 @@ export function PipelineSpreadsheet({
                           <SelectTrigger className="h-8 w-full border-0 p-0">
                             {client.agendadoPor ? (
                               <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', AGENDADOR_COLORS[client.agendadoPor])}>
-                                {AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label}
+                                {visibleCommercialName(AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label, client.agendadoPor)}
                               </Badge>
                             ) : (
                               <span className="text-xs text-muted-foreground">-</span>
                             )}
                           </SelectTrigger>
                           <SelectContent className="bg-popover">
-                            {AGENDADOR_OPTIONS.map(opt => (
+                            {commercialActivityOptions(AGENDADOR_OPTIONS).map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <Badge className={cn('text-[11px] px-2.5 py-0.5 rounded-full', AGENDADOR_COLORS[opt.value])}>
                                   {opt.label}

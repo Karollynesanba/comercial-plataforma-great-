@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useState } from 'react';
 import {
   Dialog,
@@ -73,7 +74,7 @@ export function TaxaInterestDetailsDialog({
             <SelectValue placeholder="Selecione o closer" />
           </SelectTrigger>
           <SelectContent>
-            {VENDEDOR_OPTIONS.map((vendedor) => (
+            {commercialActivityOptions(VENDEDOR_OPTIONS).map((vendedor) => (
               <SelectItem key={vendedor.value} value={vendedor.value}>
                 {vendedor.label}
               </SelectItem>

@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities, visibleCommercialName } from '@/lib/userMapping';
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import {
@@ -98,6 +99,8 @@ export function SalesEditableCell({
   }
 
   if (type === 'select') {
+    const label = options.find(option => option.value === value)?.label || value;
+    const displayLabel = field === 'vendedor' ? visibleCommercialName(String(label), String(value)) : label;
     return (
       <Select
         value={String(value)}
@@ -107,15 +110,15 @@ export function SalesEditableCell({
           <SelectValue>
             {badgeClassName ? (
               <Badge variant="outline" className={cn("text-xs", badgeClassName)}>
-                {options.find(o => o.value === value)?.label || value}
+                {displayLabel}
               </Badge>
             ) : (
-              options.find(o => o.value === value)?.label || value
+              displayLabel
             )}
           </SelectValue>
         </SelectTrigger>
         <SelectContent className="bg-popover">
-          {options.map(opt => (
+          {options.filter(opt => field !== 'vendedor' || isActiveForCommercialActivities(opt.value)).map(opt => (
             <SelectItem key={opt.value} value={opt.value}>
               {opt.label}
             </SelectItem>
@@ -178,6 +181,7 @@ export const VENDEDOR_COLORS: Record<Vendedor, string> = {
   'PEDRO_H': 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
   'PEDRO_JUAN': 'bg-teal-500/20 text-teal-400 border-teal-500/30',
   'CAETANO': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  'ALAN': 'bg-violet-500/20 text-violet-400 border-violet-500/30',
 };
 
 export const EQUIPE_COLORS: Record<Equipe, string> = {

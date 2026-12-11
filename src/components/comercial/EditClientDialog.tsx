@@ -1,3 +1,4 @@
+import { commercialActivityOptions, isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -109,7 +110,7 @@ const formSchema = z.object({
   clientName: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
   clinicName: z.string().min(2, 'Nome da clínica deve ter pelo menos 2 caracteres'),
   telefone: z.string().optional(),
-  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO'] as const).optional().nullable(),
+  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO', 'ALAN'] as const).optional().nullable(),
   funil: z.string().min(1, 'Funil Ã© obrigatÃ³rio'),
   criativo: z.string().optional(),
   equipe: z.string(),
@@ -118,7 +119,7 @@ const formSchema = z.object({
   pacote: z.enum(['COMPLETO', 'TRAFEGO_E_CRIATIVOS', 'ATENDIMENTO', 'TRAFEGO', 'COMPLETO_NOVA_ERA', 'TRAFEGO_ARTES_IA', 'TRAFEGO_CONSULTORIA', 'IA', 'TRAFEGO_ROTEIRO', 'TRAFEGO_IA'] as const),
   periodo: z.enum(['MENSAL', 'TRIMESTRAL', 'SEMESTRAL', 'TAXA_INTERESSE'] as const),
   indicacao: z.string().optional(),
-  agendadoPor: z.enum(['MIGUEL', 'PEDRO_H', 'PEDRO_JUAN', 'HEBERT', 'ALAN', 'RAUL', 'CLERISTON', 'CLED', 'CAETANO', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE'] as const).optional().nullable(),
+  agendadoPor: z.enum(['MIGUEL', 'PEDRO_H', 'PEDRO_JUAN', 'HEBERT', 'ALAN', 'RAUL', 'CLERISTON', 'CLED', 'CAETANO', 'XAVIER', 'JOAO_VITOR', 'THIAGO_HENRIQUE', 'CARLOS_ANDRE'] as const).optional().nullable(),
   formulario: z.enum(['S1', 'S2'] as const).optional(),
   agendadoVia: z.enum(['LIGACAO', 'MENSAGEM', 'CALENDLY'] as const, { required_error: 'Informe como foi realizado o agendamento' }),
   meetingDate: z.string().min(1, 'Data da reuniao e obrigatoria').regex(/^\d{4}-\d{2}-\d{2}$/, 'Data da reuniao invalida'),
@@ -362,12 +363,12 @@ export function EditClientDialog({ open, onOpenChange, client }: EditClientDialo
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Selecione" />
+                            <SelectValue placeholder="Selecione">{field.value && !isActiveForCommercialActivities(field.value) ? " " : undefined}</SelectValue>
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="bg-popover">
                           <SelectItem value="__none__">Sem vendedor</SelectItem>
-                          {VENDEDOR_OPTIONS.map(opt => (
+                          {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
@@ -686,11 +687,11 @@ export function EditClientDialog({ open, onOpenChange, client }: EditClientDialo
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Selecione">{field.value && !isActiveForCommercialActivities(field.value) ? " " : undefined}</SelectValue>
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="bg-popover">
-                        {AGENDADOR_OPTIONS.map(opt => (
+                        {commercialActivityOptions(AGENDADOR_OPTIONS).map(opt => (
                           <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>

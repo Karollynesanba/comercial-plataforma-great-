@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/ui/card';
@@ -48,6 +49,7 @@ const VENDEDOR_COLORS: Record<Vendedor, string> = {
   'PEDRO_H': 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
   'PEDRO_JUAN': 'bg-teal-500/20 text-teal-400 border-teal-500/30',
   'CAETANO': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  'ALAN': 'bg-violet-500/20 text-violet-400 border-violet-500/30',
 };
 
 function parseValidDate(value: unknown): Date | null {
@@ -142,10 +144,10 @@ export function PipelineCard({ client, onEdit, onDelete, onNotes, selected, onSe
     onNotes?.(client);
   };
 
-  const vendedorLabel = VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label || client.vendedor;
+  const vendedorLabel = visibleCommercialName(VENDEDOR_OPTIONS.find(v => v.value === client.vendedor)?.label || client.vendedor, client.vendedor);
   const pacoteLabel = PACOTE_OPTIONS.find(p => p.value === client.pacote)?.label || client.pacote;
   const periodoLabel = PERIODO_OPTIONS.find(p => p.value === client.periodo)?.label || client.periodo;
-  const agendadorLabel = client.agendadoPor ? AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label : null;
+  const agendadorLabel = visibleCommercialName(AGENDADOR_OPTIONS.find(a => a.value === client.agendadoPor)?.label, client.agendadoPor);
   const agendadoViaLabel = client.agendadoVia === 'LIGACAO'
     ? 'Ligacao'
     : client.agendadoVia === 'MENSAGEM'

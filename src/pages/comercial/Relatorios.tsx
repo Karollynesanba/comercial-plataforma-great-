@@ -1,3 +1,4 @@
+import { commercialActivityOptions, visibleCommercialName } from '@/lib/userMapping';
 import React, { useMemo, useState } from 'react';
 import { formatBRL } from '@/lib/utils';
 import { useCommercial, VENDEDOR_OPTIONS } from '@/contexts/CommercialContext';
@@ -256,7 +257,7 @@ export default function RelatoriosPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos vendedores</SelectItem>
-                {VENDEDOR_OPTIONS.map((v) => (
+                {commercialActivityOptions(VENDEDOR_OPTIONS).map((v) => (
                   <SelectItem key={v.value} value={v.value}>
                     {v.label}
                   </SelectItem>
@@ -566,7 +567,7 @@ export default function RelatoriosPage() {
                         <TableCell className="font-medium text-slate-950">{client.clientName}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="rounded-full border-slate-200 bg-white text-slate-700">
-                            {VENDEDOR_OPTIONS.find((v) => v.value === client.vendedor)?.label || client.vendedor}
+                            {visibleCommercialName(VENDEDOR_OPTIONS.find((v) => v.value === client.vendedor)?.label || client.vendedor, client.vendedor)}
                           </Badge>
                         </TableCell>
                         <TableCell>

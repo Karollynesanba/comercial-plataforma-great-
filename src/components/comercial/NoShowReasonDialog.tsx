@@ -1,3 +1,4 @@
+import { isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useState } from 'react';
 import {
   Dialog,
@@ -24,6 +25,7 @@ const VENDEDORES = [
   { value: 'PEDRO_H', label: 'Pedro H' },
   { value: 'PEDRO_JUAN', label: 'Pedro Juan' },
   { value: 'CAETANO', label: 'Bruno' },
+  { value: 'ALAN', label: 'Alan' },
 ];
 
 interface NoShowReasonDialogProps {
@@ -83,7 +85,7 @@ export function NoShowReasonDialog({
                 <SelectValue placeholder="Selecione o vendedor" />
               </SelectTrigger>
               <SelectContent>
-                {VENDEDORES.map((v) => (
+                {VENDEDORES.filter(v => isActiveForCommercialActivities(v.value)).map((v) => (
                   <SelectItem key={v.value} value={v.value}>
                     {v.label}
                   </SelectItem>

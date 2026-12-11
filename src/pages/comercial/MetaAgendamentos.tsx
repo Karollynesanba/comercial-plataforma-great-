@@ -1,3 +1,4 @@
+import { commercialActivityOptions, isActiveForCommercialActivities } from '@/lib/userMapping';
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ CLERISTON: 'Cleriston',
 XAVIER: 'Xavier',
 JOAO_VITOR: 'João Vitor',
 THIAGO_HENRIQUE: 'Thiago Henrique',
+CARLOS_ANDRE: 'Carlos André',
 };
 
 function normalizeLeadKey(lead: any) {
@@ -138,7 +140,7 @@ export default function MetaAgendamentos() {
   }, [customEnd, customStart, filterByPeriod, period, uniqueFilteredLeads]);
 
   useEffect(() => {
-    OFFICIAL_SDR_VALUES.forEach((name) => {
+    OFFICIAL_SDR_VALUES.filter(isActiveForCommercialActivities).forEach((name) => {
       if ((sdrStats as any)[name]?.todayCount >= DAILY_GOAL && !celebrated.has(name)) {
         confetti({ particleCount: 140, spread: 80, origin: { y: 0.7 } });
         toast.success(`${SDR_NAMES[name]} bateu a meta diaria!`);
@@ -181,7 +183,7 @@ export default function MetaAgendamentos() {
   const handleSaveAll = async () => {
     setIsSaving(true);
     try {
-      await Promise.all(AGENDADOR_OPTIONS.map((option) => {
+      await Promise.all(commercialActivityOptions(AGENDADOR_OPTIONS).map((option) => {
         const value = parseInt(goals[option.value]) || 0;
         return setSDRGoal(option.value, currentMonthKey, value);
       }));
@@ -317,7 +319,7 @@ export default function MetaAgendamentos() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {AGENDADOR_OPTIONS.map((agendador) => {
+              {commercialActivityOptions(AGENDADOR_OPTIONS).map((agendador) => {
                 const scheduledCount = sdrStats[agendador.value]?.scheduledCount || 0;
                 const todayCount = sdrStats[agendador.value]?.todayCount || 0;
                 const messageCount = uniqueFilteredLeads.filter((lead: any) => {

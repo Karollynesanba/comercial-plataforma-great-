@@ -3,8 +3,9 @@ export interface UserMapping {
   name: string;
   email: string;
   role: 'ADMIN' | 'COORDENADOR_COMERCIAL' | 'CLOSER' | 'SDR';
-  vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO';
-  agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE';
+  requiresSupabaseAuth?: boolean;
+  vendedorKey?: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN';
+  agendadorKey?: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE';
 }
 
 export const COMMERCIAL_LOGIN_PASSWORD = 'Great2026!';
@@ -45,6 +46,7 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     name: 'Alan',
     email: 'alanribeiropessoal@gmail.com',
     agendadorKey: 'ALAN',
+    vendedorKey: 'ALAN',
     role: 'SDR',
   },
   RAUL: {
@@ -77,6 +79,13 @@ export const TEAM_USERS: Record<string, UserMapping> = {
     agendadorKey: 'THIAGO_HENRIQUE',
     role: 'SDR',
   },
+  CARLOS_ANDRE: {
+    name: 'Carlos André',
+    email: 'cl.andrade99@gmail.com',
+    agendadorKey: 'CARLOS_ANDRE',
+    role: 'SDR',
+    requiresSupabaseAuth: true,
+  },
   PEDRO_JUAN: {
     name: 'Pedro Juan',
     email: 'pedroojuann1@gmail.com',
@@ -97,6 +106,34 @@ export const TEAM_USERS: Record<string, UserMapping> = {
   },
 };
 
+export const HIDDEN_COMMERCIAL_USERS = {
+  XAVIER: TEAM_USERS.XAVIER,
+  JOAO_VITOR: TEAM_USERS.JOAO_VICTOR,
+  CAETANO: TEAM_USERS.BRUNO,
+} as const;
+
+const normalizeCommercialReference = (value: string) =>
+  value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[\s_]+/g, ' ');
+
+const hiddenCommercialReferences = new Set([
+  ...Object.entries(HIDDEN_COMMERCIAL_USERS).flatMap(([key, user]) => [key, user.name, user.email]),
+  'Pedro Xavier',
+  'João Victor',
+].map(normalizeCommercialReference));
+
+export function isActiveForCommercialActivities(reference?: string | null): boolean {
+  return !reference || !hiddenCommercialReferences.has(normalizeCommercialReference(reference));
+}
+
+export function visibleCommercialName(name?: string | null, reference = name): string {
+  if (!name || !isActiveForCommercialActivities(reference) || !isActiveForCommercialActivities(name)) return '';
+  return name === TEAM_USERS.CARLOS_ANDRE.agendadorKey ? TEAM_USERS.CARLOS_ANDRE.name : name;
+}
+
+export function commercialActivityOptions<T extends { value: string }>(options: readonly T[]): T[] {
+  return options.filter(({ value }) => isActiveForCommercialActivities(value));
+}
+
 // Get user mapping by email
 export function getUserByEmail(email: string): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(
@@ -113,12 +150,12 @@ export function getUserByName(name: string): UserMapping | undefined {
 }
 
 // Get user mapping by vendedor key
-export function getUserByVendedorKey(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'): UserMapping | undefined {
+export function getUserByVendedorKey(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(u => u.vendedorKey === key);
 }
 
 // Get user mapping by agendador key
-export function getUserByAgendadorKey(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE'): UserMapping | undefined {
+export function getUserByAgendadorKey(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE'): UserMapping | undefined {
   return Object.values(TEAM_USERS).find(u => u.agendadorKey === key);
 }
 
@@ -151,7 +188,7 @@ export function canEditPlatform(userEmail: string, userRole: string): boolean {
 export function canSeeCommission(
   viewerEmail: string, 
   viewerRole: string, 
-  targetVendedor: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'
+  targetVendedor: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'
 ): boolean {
   // Admin sees all
   if (isAdmin(viewerEmail, viewerRole)) return true;
@@ -164,7 +201,7 @@ export function canSeeCommission(
 }
 
 // Get display name for vendedor key
-export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO'): string {
+export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PEDRO_JUAN' | 'CAETANO' | 'ALAN'): string {
   const user = getUserByVendedorKey(key);
   if (user) return user.name;
   // Fallback for unknown vendors
@@ -172,7 +209,7 @@ export function getVendedorDisplayName(key: 'HERBERT' | 'CLED' | 'PEDRO_H' | 'PE
 }
 
 // Get display name for agendador key
-export function getAgendadorDisplayName(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE'): string {
+export function getAgendadorDisplayName(key: 'FELIPE' | 'HERBERT' | 'ALAN' | 'RAUL' | 'CLERISTON' | 'XAVIER' | 'JOAO_VITOR' | 'THIAGO_HENRIQUE' | 'CARLOS_ANDRE'): string {
   const user = getUserByAgendadorKey(key);
   return user?.name || key;
 }

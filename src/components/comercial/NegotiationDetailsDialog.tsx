@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -47,7 +48,7 @@ const currencyToNumber = (value: unknown) => {
 };
 
 const baseSchema = z.object({
-  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO'] as const, {
+  vendedor: z.enum(['HERBERT', 'CLED', 'PEDRO_H', 'PEDRO_JUAN', 'CAETANO', 'ALAN'] as const, {
     required_error: 'Selecione o vendedor',
   }),
   pacote: z.enum(['COMPLETO', 'TRAFEGO_E_CRIATIVOS', 'ATENDIMENTO', 'TRAFEGO', 'COMPLETO_NOVA_ERA', 'TRAFEGO_ARTES_IA', 'TRAFEGO_CONSULTORIA', 'IA', 'TRAFEGO_ROTEIRO', 'TRAFEGO_IA'] as const),
@@ -202,7 +203,7 @@ export function NegotiationDetailsDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="bg-popover">
-                      {VENDEDOR_OPTIONS.map((opt) => (
+                      {commercialActivityOptions(VENDEDOR_OPTIONS).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                       ))}
                     </SelectContent>

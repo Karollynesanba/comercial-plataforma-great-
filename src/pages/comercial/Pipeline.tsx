@@ -1,3 +1,4 @@
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -587,7 +588,7 @@ export default function PipelinePage() {
                       </SelectTrigger>
                       <SelectContent className="bg-popover">
                         <SelectItem value="all">Todos vendedores</SelectItem>
-                        {VENDEDOR_OPTIONS.map(opt => (
+                        {commercialActivityOptions(VENDEDOR_OPTIONS).map(opt => (
                           <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>
@@ -613,7 +614,7 @@ export default function PipelinePage() {
                       </SelectTrigger>
                       <SelectContent className="bg-popover">
                         <SelectItem value="all">Todos os SDRs</SelectItem>
-                        {OFFICIAL_SDR_OPTIONS.map(opt => (
+                        {commercialActivityOptions(OFFICIAL_SDR_OPTIONS).map(opt => (
                           <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useCommercial, AGENDADOR_OPTIONS } from '@/contexts/CommercialContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { commercialActivityOptions } from '@/lib/userMapping';
 import { EditGoalDialog } from '@/components/comercial/EditGoalDialog';
 import { EditAllSDRGoalsDialog } from '@/components/comercial/EditAllSDRGoalsDialog';
 import { CelebrationAnimation } from '@/components/comercial/CelebrationAnimation';
@@ -97,7 +98,7 @@ export default function MetasPage() {
     prevGoalAchieved.current = isGoalAchieved;
 
     // Check SDR goals
-    sdrStats.forEach(sdr => {
+    commercialActivityOptions(sdrStats).forEach(sdr => {
       const isSDRGoalAchieved = sdr.stats.goalCount > 0 && sdr.stats.percentAchieved >= 100;
       const wasAchievedBefore = prevSDRGoalsAchieved.current[sdr.value];
       
@@ -547,7 +548,7 @@ export default function MetasPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {sdrStats.map(sdr => {
+            {commercialActivityOptions(sdrStats).map(sdr => {
               const isGoalMet = sdr.stats.goalCount > 0 && sdr.stats.percentAchieved >= 100;
               return (
                 <div 

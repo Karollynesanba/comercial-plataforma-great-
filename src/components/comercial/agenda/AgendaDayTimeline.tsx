@@ -1,3 +1,4 @@
+import { visibleCommercialName } from '@/lib/userMapping';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
@@ -46,7 +47,7 @@ export function AgendaDayTimeline({ events, onEventClick, onAddEvent, currentDat
 
   const getScheduledByLabel = (event: AgendaEvent) =>
     event.scheduled_by
-      ? AGENDADOR_OPTIONS.find((option) => option.value === event.scheduled_by)?.label || event.scheduled_by
+      ? visibleCommercialName(AGENDADOR_OPTIONS.find((option) => option.value === event.scheduled_by)?.label || event.scheduled_by, event.scheduled_by)
       : null;
 
   const getResponsibleLabel = (event: AgendaEvent) =>
