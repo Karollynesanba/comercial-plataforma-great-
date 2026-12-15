@@ -136,6 +136,7 @@ const agendaSeed = {
       event_time: '10:00:00',
       color: '#3B82F6',
       scheduled_by: 'HEBERT',
+      formulario: 'S1',
       team_id: 'team-equipe-7',
     }),
     makeAgendaEvent({
@@ -349,6 +350,7 @@ describe('Agendamentos', () => {
     cy.contains('button', 'Criar Evento').click();
     cy.contains('Evento criado com sucesso!').should('exist');
     cy.contains('button', 'Novo Evento').should('be.visible');
+    cy.contains('Herbert S1').should('have.length', 2);
 
     cy.get('body').contains(/Reuni.{0,2}o com Ana/i).first().scrollIntoView().click({ force: true });
     cy.contains('button', 'Excluir').click();

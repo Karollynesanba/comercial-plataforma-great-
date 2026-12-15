@@ -568,7 +568,7 @@ export function useAgendaData(dateRange?: AgendaDateRange) {
 
   const createEvent = useMutation({
     mutationFn: async (event: AgendaEventInsert) => {
-      const { skip_related_sync, ...payloadBase } = event as AgendaEventInsert & { skip_related_sync?: boolean };
+      const { skip_related_sync, formulario, ...payloadBase } = event as AgendaEventInsert & { skip_related_sync?: boolean };
       const supabaseAny = supabase as any;
 
       if (!isSupabaseConfigured) {
@@ -578,6 +578,7 @@ export function useAgendaData(dateRange?: AgendaDateRange) {
           id: `agenda-${crypto.randomUUID()}`,
           source_table: AGENDA_TABLE,
           client_phone: formatPhoneForWhatsApp(payloadBase.client_phone),
+          formulario: formulario || null,
           reminder_2h_sent: false,
           reminder_30min_sent: false,
           created_at: new Date().toISOString(),
@@ -607,13 +608,19 @@ export function useAgendaData(dateRange?: AgendaDateRange) {
         return enrichEvent(normalizeAgendaRecord(data, tableName));
       };
 
-      const newEvent = await insertIntoTable(AGENDA_TABLE);
+      const newEvent = {
+        ...await insertIntoTable(AGENDA_TABLE),
+        formulario: formulario || null,
+      };
       if (!skip_related_sync) await syncRelatedRecords(newEvent);
       return newEvent;
     },
-    onSuccess: () => {
+    onSuccess: async (_newEvent, event) => {
       queryClient.invalidateQueries({ queryKey: AGENDA_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['agendamento-leads'] });
+      if (event.skip_related_sync) {
+        await queryClient.refetchQueries({ queryKey: AGENDA_QUERY_KEY });
+      }
       toast.success('Evento criado com sucesso!');
     },
     onError: (mutationError) => {
