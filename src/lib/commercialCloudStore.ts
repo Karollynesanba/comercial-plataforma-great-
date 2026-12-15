@@ -1131,10 +1131,16 @@ export async function syncPipelineAutomationsToCloud(client: PipelineClient, use
     updated_at: now,
   };
 
-  const [{ error: leadError }, { error: eventError }] = await Promise.all([
-    supabase.from('agendamento_leads').upsert(agendamentoLeadPayload as any, { onConflict: 'pipeline_client_id' }),
-    supabase.from('agenda_events').upsert(agendaEventPayload as any, { onConflict: 'pipeline_client_id' }),
-  ]);
+  // Some deployed databases predate the unique pipeline_client_id constraint.
+  // Update the linked record when it exists and insert it otherwise, so a lead
+  // scheduled in the Pipeline is always projected to the Agenda.
+  const leadRequest = existingAgendamentoLead?.id
+    ? supabase.from('agendamento_leads').update(agendamentoLeadPayload as any).eq('id', existingAgendamentoLead.id)
+    : supabase.from('agendamento_leads').insert(agendamentoLeadPayload as any);
+  const eventRequest = existingAgendaEvent?.id
+    ? supabase.from('agenda_events').update(agendaEventPayload as any).eq('id', existingAgendaEvent.id)
+    : supabase.from('agenda_events').insert(agendaEventPayload as any);
+  const [{ error: leadError }, { error: eventError }] = await Promise.all([leadRequest, eventRequest]);
 
   if (leadError) throw leadError;
   if (eventError) throw eventError;
