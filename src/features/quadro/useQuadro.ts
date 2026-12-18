@@ -7,7 +7,7 @@ import {
   loadTasks, removeAttachments, saveConfig, saveTask, subscribeBoard,
 } from './quadroApi';
 
-export function useQuadro(userId?: string, enabled = Boolean(userId)) {
+export function useQuadro(userId?: string) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [board, setBoard] = useState<Board>(DEFAULT_BOARD);
   const [team, setTeam] = useState<Member[]>([]);
@@ -33,7 +33,7 @@ export function useQuadro(userId?: string, enabled = Boolean(userId)) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!userId) return;
     let active = true;
     let pending = false;
     let running = false;
@@ -85,10 +85,10 @@ export function useQuadro(userId?: string, enabled = Boolean(userId)) {
       window.removeEventListener('focus', refresh);
       stop();
     };
-  }, [enabled, report, setCards]);
+  }, [report, setCards, userId]);
 
   const write = useCallback(async (action: () => Promise<void>, message: string, quiet = false) => {
-    if (!enabled) return false;
+    if (!userId) return false;
     writes.current++;
     revision.current++;
     if (!quiet) setSaving(value => value + 1);
@@ -103,7 +103,7 @@ export function useQuadro(userId?: string, enabled = Boolean(userId)) {
       if (!quiet) setSaving(value => value - 1);
       requestRefresh.current();
     }
-  }, [enabled, report]);
+  }, [report, userId]);
 
   const persist = useCallback((input: Task, patch?: Partial<Task>) => {
     const latest = current.current.find(card => card.id === input.id);
