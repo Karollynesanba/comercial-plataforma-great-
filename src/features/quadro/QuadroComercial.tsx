@@ -37,7 +37,10 @@ function savedTab() {
 export default function QuadroComercial() {
   const { user, supabaseUser, isLocalSession, logout } = useAuth();
   const userId = isLocalSession ? undefined : supabaseUser?.id;
-  const data = useQuadro(userId);
+  // Commercial users may use the site's local session. They still need to
+  // load and collaborate on the shared Quadro; omit only their non-UUID ID
+  // from the audit field when saving to Supabase.
+  const data = useQuadro(userId, Boolean(user));
   const [view, setView] = useState(savedTab);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [edit, setEdit] = useState<{ id: string; newTask?: Task }>();
